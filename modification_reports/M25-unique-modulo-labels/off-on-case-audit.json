@@ -1,0 +1,1098 @@
+{
+  "comparison": [
+    {
+      "seed": 0,
+      "off": "all_arrived_inferred",
+      "on": "all_arrived_inferred",
+      "off_steps": 101,
+      "on_steps": 99
+    },
+    {
+      "seed": 1,
+      "off": "all_arrived_inferred",
+      "on": "environment_time_limit",
+      "off_steps": 107,
+      "on_steps": 249
+    },
+    {
+      "seed": 2,
+      "off": "cav_collision",
+      "on": "cav_collision",
+      "off_steps": 45,
+      "on_steps": 43
+    },
+    {
+      "seed": 3,
+      "off": "environment_time_limit",
+      "on": "environment_time_limit",
+      "off_steps": 249,
+      "on_steps": 249
+    },
+    {
+      "seed": 4,
+      "off": "cav_collision",
+      "on": "cav_collision",
+      "off_steps": 46,
+      "on_steps": 43
+    },
+    {
+      "seed": 5,
+      "off": "all_arrived_inferred",
+      "on": "all_arrived_inferred",
+      "off_steps": 100,
+      "on_steps": 96
+    },
+    {
+      "seed": 6,
+      "off": "all_arrived_inferred",
+      "on": "all_arrived_inferred",
+      "off_steps": 83,
+      "on_steps": 86
+    },
+    {
+      "seed": 7,
+      "off": "environment_time_limit",
+      "on": "environment_time_limit",
+      "off_steps": 249,
+      "on_steps": 249
+    },
+    {
+      "seed": 8,
+      "off": "environment_time_limit",
+      "on": "environment_time_limit",
+      "off_steps": 249,
+      "on_steps": 249
+    },
+    {
+      "seed": 9,
+      "off": "cav_collision",
+      "on": "all_arrived_inferred",
+      "off_steps": 187,
+      "on_steps": 107
+    },
+    {
+      "seed": 10,
+      "off": "all_arrived_inferred",
+      "on": "all_arrived_inferred",
+      "off_steps": 105,
+      "on_steps": 102
+    },
+    {
+      "seed": 11,
+      "off": "all_arrived_inferred",
+      "on": "all_arrived_inferred",
+      "off_steps": 110,
+      "on_steps": 106
+    },
+    {
+      "seed": 12,
+      "off": "all_arrived_inferred",
+      "on": "cav_collision",
+      "off_steps": 72,
+      "on_steps": 66
+    },
+    {
+      "seed": 13,
+      "off": "all_arrived_inferred",
+      "on": "all_arrived_inferred",
+      "off_steps": 97,
+      "on_steps": 65
+    },
+    {
+      "seed": 14,
+      "off": "cav_collision",
+      "on": "all_arrived_inferred",
+      "off_steps": 54,
+      "on_steps": 72
+    },
+    {
+      "seed": 15,
+      "off": "cav_collision",
+      "on": "cav_collision",
+      "off_steps": 64,
+      "on_steps": 54
+    },
+    {
+      "seed": 16,
+      "off": "cav_collision",
+      "on": "cav_collision",
+      "off_steps": 34,
+      "on_steps": 34
+    },
+    {
+      "seed": 17,
+      "off": "all_arrived_inferred",
+      "on": "cav_collision",
+      "off_steps": 82,
+      "on_steps": 47
+    }
+  ],
+  "cases": [
+    {
+      "seed": 1,
+      "initial_controlled_state_equal": true,
+      "first_action_difference": {
+        "step": 0,
+        "off": [
+          4,
+          3,
+          1,
+          1
+        ],
+        "on": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "changed": [
+          {
+            "vehicle_id": 3,
+            "off": {
+              "vehicle_id": 3,
+              "decision": "SLOWER",
+              "action_id": 4
+            },
+            "on": {
+              "vehicle_id": 3,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "query": "\n Currently, the most dangerous collision information with the ego vehicle is as follows:Ego is _equal close_ to conflict point than other vehicles considering current speed and distance, Ego vehicle speed minus other vehicle is 0",
+            "candidates": [
+              {
+                "distance": 0.7979533672332764,
+                "id": "m22/20261128T014209Z-6783475d/43/3",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "e34628d48992ab7ca49c48508bdd4649f0a8ff23",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T014209Z-6783475d",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 43,
+                    "test_only": true,
+                    "vehicle_id": 3
+                  }
+                },
+                "score": 0.20204663276672363,
+                "text": " Conflict info is empty"
+              },
+              {
+                "distance": 0.7979533672332764,
+                "id": "m22/20261128T014209Z-6783475d/45/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "e34628d48992ab7ca49c48508bdd4649f0a8ff23",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T014209Z-6783475d",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 45,
+                    "test_only": true,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 0.20204663276672363,
+                "text": " Conflict info is empty"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T014209Z-6783475d/43/3",
+              "m22/20261128T014209Z-6783475d/45/5"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o0', 'ir0', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o0', 'ir0', 0): There is no car driving on ('o0', 'ir0', 0). This lane is safe.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: None\n- Deceleration conflict: None\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration will cause serious danger, must decelerate.\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, the most dangerous collision information with the ego vehicle is as follows:Ego is _equal close_ to conflict point than other vehicles considering current speed and distance, Ego vehicle speed minus other vehicle is 0\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [3], it is recommended to FASTER\n- Last time None, you choose to [3], it is recommended to FASTER\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n- You have conflict with MDPVehicle #456. It is suggested that you should passes second.\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":3,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 3. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o0', 'ir0', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o0', 'ir0', 0): There is no car driving on ('o0', 'ir0', 0). This lane is safe.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: None\n- Deceleration conflict: None\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration will cause serious danger, must decelerate.\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, the most dangerous collision information with the ego vehicle is as follows:Ego is _equal close_ to conflict point than other vehicles considering current speed and distance, Ego vehicle speed minus other vehicle is 0\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n- You have conflict with MDPVehicle #744. It is suggested that you should passes second.\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":3,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 3. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          },
+          {
+            "vehicle_id": 5,
+            "off": {
+              "vehicle_id": 5,
+              "decision": "IDLE",
+              "action_id": 1
+            },
+            "on": {
+              "vehicle_id": 5,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "query": "\n Conflict info is empty",
+            "candidates": [
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T014209Z-6783475d/43/3",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "e34628d48992ab7ca49c48508bdd4649f0a8ff23",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T014209Z-6783475d",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 43,
+                    "test_only": true,
+                    "vehicle_id": 3
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              },
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T014209Z-6783475d/45/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "e34628d48992ab7ca49c48508bdd4649f0a8ff23",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T014209Z-6783475d",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 45,
+                    "test_only": true,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T014209Z-6783475d/43/3",
+              "m22/20261128T014209Z-6783475d/45/5"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o2', 'ir2', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o2', 'ir2', 0): IDMVehicle #424: [ -2.         -12.03921652] and IDMVehicle #736: [ -2.         -88.64457973] are driving on ('o2', 'ir2', 0) which is the same lane as you are driving, and IDMVehicle #424: [ -2.         -12.03921652] is driving at 7.3m/s in front of the ego car for -10.25 meters, while IDMVehicle #736: [ -2.         -88.64457973] is driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #736: [ -2.         -88.64457973]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [3], it is recommended to FASTER\n- Last time None, you choose to [3], it is recommended to FASTER\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":5,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 5. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o2', 'ir2', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o2', 'ir2', 0): IDMVehicle #248: [ -2.         -12.03921652] and IDMVehicle #728: [ -2.         -88.64457973] are driving on ('o2', 'ir2', 0) which is the same lane as you are driving, and IDMVehicle #248: [ -2.         -12.03921652] is driving at 7.3m/s in front of the ego car for -10.25 meters, while IDMVehicle #728: [ -2.         -88.64457973] is driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #728: [ -2.         -88.64457973]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":5,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 5. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          },
+          {
+            "vehicle_id": 6,
+            "off": {
+              "vehicle_id": 6,
+              "decision": "IDLE",
+              "action_id": 1
+            },
+            "on": {
+              "vehicle_id": 6,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "query": "\n Conflict info is empty",
+            "candidates": [
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T014209Z-6783475d/43/3",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "e34628d48992ab7ca49c48508bdd4649f0a8ff23",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T014209Z-6783475d",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 43,
+                    "test_only": true,
+                    "vehicle_id": 3
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              },
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T014209Z-6783475d/45/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "e34628d48992ab7ca49c48508bdd4649f0a8ff23",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T014209Z-6783475d",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 45,
+                    "test_only": true,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T014209Z-6783475d/43/3",
+              "m22/20261128T014209Z-6783475d/45/5"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o3', 'ir3', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o3', 'ir3', 0): IDMVehicle #328: [83.5067788 -2.       ] is driving on ('o3', 'ir3', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #328: [83.5067788 -2.       ]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [3], it is recommended to FASTER\n- Last time None, you choose to [3], it is recommended to FASTER\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":6,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 6. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o3', 'ir3', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o3', 'ir3', 0): IDMVehicle #888: [83.5067788 -2.       ] is driving on ('o3', 'ir3', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #888: [83.5067788 -2.       ]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":6,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 6. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          }
+        ]
+      },
+      "first_negotiation_difference": {
+        "step": 1,
+        "off": [
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 3
+          }
+        ],
+        "on": [
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 3
+          },
+          {
+            "first_vehicle": 5,
+            "second_vehicle": 4
+          }
+        ]
+      }
+    },
+    {
+      "seed": 9,
+      "initial_controlled_state_equal": true,
+      "first_action_difference": {
+        "step": 7,
+        "off": [
+          3,
+          1,
+          3,
+          1
+        ],
+        "on": [
+          3,
+          1,
+          4,
+          1
+        ],
+        "changed": [
+          {
+            "vehicle_id": 3,
+            "off": {
+              "vehicle_id": 3,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "on": {
+              "vehicle_id": 3,
+              "decision": "SLOWER",
+              "action_id": 4
+            },
+            "query": "\n Currently, the most dangerous collision information with the ego vehicle is as follows:Ego is _slight close_ to conflict point than other vehicles considering current speed and distance, Ego vehicle speed minus other vehicle is 1.5",
+            "candidates": [
+              {
+                "distance": 0.0,
+                "id": "m22/20261128T032727Z-4cfe681c/31/4",
+                "metadata": {
+                  "comments": "safe and good for efficiency",
+                  "final_action": "[1]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T032727Z-4cfe681c",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 31,
+                    "test_only": false,
+                    "vehicle_id": 4
+                  }
+                },
+                "score": 1.0,
+                "text": " Currently, the most dangerous collision information with the ego vehicle is as follows:Ego is _slight close_ to conflict point than other vehicles considering current speed and distance, Ego vehicle speed minus other vehicle is 1.5"
+              },
+              {
+                "distance": 0.0018832682073918194,
+                "id": "m22/20261128T053250Z-7227ce6d/1/2",
+                "metadata": {
+                  "comments": "might not safe, you should be careful and check",
+                  "final_action": "[4]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T053250Z-7227ce6d",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 1,
+                    "test_only": false,
+                    "vehicle_id": 2
+                  }
+                },
+                "score": 0.9981167317926082,
+                "text": " Currently, the most dangerous collision information with the ego vehicle is as follows:Ego is _equal close_ to conflict point than other vehicles considering current speed and distance, Ego vehicle speed minus other vehicle is 1.5"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T032727Z-4cfe681c/31/4",
+              "m22/20261128T053250Z-7227ce6d/1/2"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o2', 'ir2', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o2', 'ir2', 0): There is no car driving on ('o2', 'ir2', 0). This lane is safe.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: None\n- Deceleration conflict: None\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration will cause danger, you can not accelerate\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, the most dangerous collision information with the ego vehicle is as follows:Ego is _slight close_ to conflict point than other vehicles considering current speed and distance, Ego vehicle speed minus other vehicle is 1.5\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [1], it is safe and good for efficiency\n- Last time None, you choose to [4], it is might not safe, you should be careful and check\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n- You have conflict with MDPVehicle #17. It is suggested that you should passes second.\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":3,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 3. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o2', 'ir2', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o2', 'ir2', 0): There is no car driving on ('o2', 'ir2', 0). This lane is safe.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: None\n- Deceleration conflict: None\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n- You have conflict with MDPVehicle #168. It is suggested that you should passes first.\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":3,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 3. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          }
+        ]
+      },
+      "first_negotiation_difference": {
+        "step": 7,
+        "off": [
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 3,
+            "second_vehicle": 4
+          }
+        ],
+        "on": [
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 3
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12,
+      "initial_controlled_state_equal": true,
+      "first_action_difference": {
+        "step": 0,
+        "off": [
+          1,
+          3,
+          1,
+          3
+        ],
+        "on": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "changed": [
+          {
+            "vehicle_id": 4,
+            "off": {
+              "vehicle_id": 4,
+              "decision": "IDLE",
+              "action_id": 1
+            },
+            "on": {
+              "vehicle_id": 4,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "query": "\n Conflict info is empty",
+            "candidates": [
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/218/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[1]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 218,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              },
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/229/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 229,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T034418Z-f89fece4/218/5",
+              "m22/20261128T034418Z-f89fece4/229/5"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o0', 'ir0', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o0', 'ir0', 0): IDMVehicle #56: [ 2.         14.08082257] and IDMVehicle #152: [ 2.         84.48390653] are driving on ('o0', 'ir0', 0) which is the same lane as you are driving, and IDMVehicle #56: [ 2.         14.08082257] is driving at 9.9m/s in front of the ego car for -11.28 meters, while IDMVehicle #152: [ 2.         84.48390653] is driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #152: [ 2.         84.48390653]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [1], it is recommended to FASTER\n- Last time None, you choose to [3], it is recommended to FASTER\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":4,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 4. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o0', 'ir0', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o0', 'ir0', 0): IDMVehicle #352: [ 2.         14.08082257] and IDMVehicle #408: [ 2.         84.48390653] are driving on ('o0', 'ir0', 0) which is the same lane as you are driving, and IDMVehicle #352: [ 2.         14.08082257] is driving at 9.9m/s in front of the ego car for -11.28 meters, while IDMVehicle #408: [ 2.         84.48390653] is driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #408: [ 2.         84.48390653]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":4,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 4. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          },
+          {
+            "vehicle_id": 6,
+            "off": {
+              "vehicle_id": 6,
+              "decision": "IDLE",
+              "action_id": 1
+            },
+            "on": {
+              "vehicle_id": 6,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "query": "\n Conflict info is empty",
+            "candidates": [
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/218/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[1]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 218,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              },
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/229/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 229,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T034418Z-f89fece4/218/5",
+              "m22/20261128T034418Z-f89fece4/229/5"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o2', 'ir2', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o2', 'ir2', 0): IDMVehicle #920: [ -2.         -80.06346316] is driving on ('o2', 'ir2', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #920: [ -2.         -80.06346316]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [1], it is recommended to FASTER\n- Last time None, you choose to [3], it is recommended to FASTER\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":6,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 6. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o2', 'ir2', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o2', 'ir2', 0): IDMVehicle #64: [ -2.         -80.06346316] is driving on ('o2', 'ir2', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #64: [ -2.         -80.06346316]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":6,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 6. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          }
+        ]
+      },
+      "first_negotiation_difference": null
+    },
+    {
+      "seed": 14,
+      "initial_controlled_state_equal": true,
+      "first_action_difference": {
+        "step": 0,
+        "off": [
+          3,
+          3,
+          1,
+          1
+        ],
+        "on": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "changed": [
+          {
+            "vehicle_id": 4,
+            "off": {
+              "vehicle_id": 4,
+              "decision": "IDLE",
+              "action_id": 1
+            },
+            "on": {
+              "vehicle_id": 4,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "query": "\n Conflict info is empty",
+            "candidates": [
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/218/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[1]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 218,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              },
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/229/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 229,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T034418Z-f89fece4/218/5",
+              "m22/20261128T034418Z-f89fece4/229/5"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o2', 'ir2', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o2', 'ir2', 0): IDMVehicle #904: [ -2.         -84.62674322] is driving on ('o2', 'ir2', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #904: [ -2.         -84.62674322]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [1], it is recommended to FASTER\n- Last time None, you choose to [3], it is recommended to FASTER\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":4,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 4. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o2', 'ir2', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o2', 'ir2', 0): IDMVehicle #176: [ -2.         -84.62674322] is driving on ('o2', 'ir2', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #176: [ -2.         -84.62674322]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":4,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 4. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          },
+          {
+            "vehicle_id": 5,
+            "off": {
+              "vehicle_id": 5,
+              "decision": "IDLE",
+              "action_id": 1
+            },
+            "on": {
+              "vehicle_id": 5,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "query": "\n Conflict info is empty",
+            "candidates": [
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/218/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[1]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 218,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              },
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/229/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 229,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T034418Z-f89fece4/218/5",
+              "m22/20261128T034418Z-f89fece4/229/5"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o3', 'ir3', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o3', 'ir3', 0): IDMVehicle #360: [84.14211841 -2.        ] is driving on ('o3', 'ir3', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #360: [84.14211841 -2.        ]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [1], it is recommended to FASTER\n- Last time None, you choose to [3], it is recommended to FASTER\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":5,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 5. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o3', 'ir3', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o3', 'ir3', 0): IDMVehicle #568: [84.14211841 -2.        ] is driving on ('o3', 'ir3', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #568: [84.14211841 -2.        ]\n- Deceleration conflict: deceleratione with current speed will cause danger, if you have no other choice, try not to decelerate so fast as much as possible\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":5,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 5. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          }
+        ]
+      },
+      "first_negotiation_difference": {
+        "step": 6,
+        "off": [
+          {
+            "first_vehicle": 5,
+            "second_vehicle": 3
+          }
+        ],
+        "on": [
+          {
+            "first_vehicle": 3,
+            "second_vehicle": 5
+          }
+        ]
+      }
+    },
+    {
+      "seed": 17,
+      "initial_controlled_state_equal": true,
+      "first_action_difference": {
+        "step": 0,
+        "off": [
+          1,
+          1,
+          3,
+          3
+        ],
+        "on": [
+          3,
+          3,
+          3,
+          3
+        ],
+        "changed": [
+          {
+            "vehicle_id": 2,
+            "off": {
+              "vehicle_id": 2,
+              "decision": "IDLE",
+              "action_id": 1
+            },
+            "on": {
+              "vehicle_id": 2,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "query": "\n Conflict info is empty",
+            "candidates": [
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/218/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[1]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 218,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              },
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/229/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 229,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T034418Z-f89fece4/218/5",
+              "m22/20261128T034418Z-f89fece4/229/5"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o0', 'ir0', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o0', 'ir0', 0): IDMVehicle #696: [ 2.         71.67467736] is driving on ('o0', 'ir0', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #696: [ 2.         71.67467736]\n- Deceleration conflict: deceleration with current speed may be conflict with IDMVehicle #696: [ 2.         71.67467736], you should maintain speed or accelerate\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [1], it is recommended to FASTER\n- Last time None, you choose to [3], it is recommended to FASTER\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":2,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 2. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o0', 'ir0', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o0', 'ir0', 0): IDMVehicle #376: [ 2.         71.67467736] is driving on ('o0', 'ir0', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #376: [ 2.         71.67467736]\n- Deceleration conflict: deceleration with current speed may be conflict with IDMVehicle #376: [ 2.         71.67467736], you should maintain speed or accelerate\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":2,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 2. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          },
+          {
+            "vehicle_id": 3,
+            "off": {
+              "vehicle_id": 3,
+              "decision": "IDLE",
+              "action_id": 1
+            },
+            "on": {
+              "vehicle_id": 3,
+              "decision": "FASTER",
+              "action_id": 3
+            },
+            "query": "\n Conflict info is empty",
+            "candidates": [
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/218/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[1]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 218,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              },
+              {
+                "distance": -1.1920928955078125e-07,
+                "id": "m22/20261128T034418Z-f89fece4/229/5",
+                "metadata": {
+                  "comments": "recommended to FASTER",
+                  "final_action": "[3]",
+                  "human_question": "None",
+                  "negotiation_result": "None",
+                  "source": {
+                    "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+                    "comments_kind": "original-generate-comment-heuristic-not-outcome",
+                    "episode_id": "20261128T034418Z-f89fece4",
+                    "method": "original-per-vehicle-pre-step",
+                    "step_id": 229,
+                    "test_only": false,
+                    "vehicle_id": 5
+                  }
+                },
+                "score": 1.0,
+                "text": " Conflict info is empty"
+              }
+            ],
+            "injected_ids": [
+              "m22/20261128T034418Z-f89fece4/218/5",
+              "m22/20261128T034418Z-f89fece4/229/5"
+            ],
+            "on_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o1', 'ir1', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o1', 'ir1', 0): IDMVehicle #496: [-81.42391018   2.        ] is driving on ('o1', 'ir1', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #496: [-81.42391018   2.        ]\n- Deceleration conflict: deceleration with current speed may be conflict with IDMVehicle #496: [-81.42391018   2.        ], you should maintain speed or accelerate\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nHere is your action when scenarios are similar to the current scenario in the past, you should learn from past memory try not to take the cation that cause more danger:\n- Last time None, you choose to [1], it is recommended to FASTER\n- Last time None, you choose to [3], it is recommended to FASTER\nAbove messages are some examples of how you make a decision in the past. Those scenarios are similar to the current scenario. You should refer to those examples to make a decision for the current scenario.\n\nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":3,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 3. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "off_prompt": [
+              {
+                "role": "system",
+                "content": "\n    You are a driving assistant.\n    You are now act as a mature driving assistant, who can give accurate and correct advice for human driver in complex urban driving scenarios.\n    This environment you need to face is the intersection.\n    The information in 'current scenario' :\n\n    \nCurrent scenario:\nAvailable Actions:\n- You can ONLY use one of the following actions: \n IDLE--remain in the current lane with current speed; \nFASTER--accelerate the vehicle; \nSLOWER--decelerate the vehicle; \nYou should check idle action as FIRST priority. Consider acceleration action carefully. The deceleration action is LAST priority. \nTo check decision safety you should follow steps:\n      Step 1: Get the vehicles in this lane that you may affect. Acceleration, deceleration and idle action affect the Current lane, while left and right lane changes affect the Adjacent lane.\n      Step 2: If there are vehicles, check safety between ego and all vehicles in the action lane ONE by ONE.\n      Step 3: If you find There is no car driving on your \"current lane\" and you have no conflict with any other vehicle, you can drive faster ! but not too fast to follow the traffic rules.\n      Step 4: If you want to make lane change consider :\"Safety Assessment for Lane Changes:\" Safe means it is safe to change ,If you want to do IDLE, FASTER, SLOWER, you should consider \"Safety Assessment in Current Lane:\"\n      \n\nLane Information:\n- Current Lane ID: ('o1', 'ir1', 0)\n- Left Adjacent Lane ID: None\n- Right Adjacent Lane ID: None\n- Adjacent Lane ID is None stands for adjacent Lane not exist, you can only drive on current lane\n\nVehicles in the same the Lane with you:\n- Lane ID ('o1', 'ir1', 0): IDMVehicle #528: [-81.42391018   2.        ] is driving on ('o1', 'ir1', 0) which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned.\n\nSafety Assessment for Lane Changes:\nThere is no need to assess lane change safety.\nSafety Assessment in Current Lane:\n- Acceleration conflict: None\n- Keep speed conflict: keep lane with current speed is safe with IDMVehicle #528: [-81.42391018   2.        ]\n- Deceleration conflict: deceleration with current speed may be conflict with IDMVehicle #528: [-81.42391018   2.        ], you should maintain speed or accelerate\n\nSafety Assessment with Vehicle Not in Current Lane but Have Conflict with Ego Vehicle:\n- Acceleration conflict: acceleration is safe\n- Keep speed conflict: None\n- Deceleration conflict: None\n\n Currently, ego vehicle do not have conflict \n\n Conflict info is empty \n\nRules:\n\n    1. Try to keep a safe distance to the car in front of you.\n    2. Remeber you can't change your lane. In this intersection environment, you just can choose three kinds of actions to control the longitudinal movement of the vehicle: IDLE, FASTER, SLOWER.\n    \nAttention points:\n\n    1. You must output a decision when you finish this task. Your final output decision must be unique and not ambiguous. For example you cannot say \"I can either keep lane or accelerate at current time\".\n    2. You need to always remember your current lane ID, your available actions and available lanes before you make any decision.\n    3. Once you have a decision, you should check the safety with all the vehicles affected by your decision.\n    4. If you verify a decision is unsafe, you should start a new one and verify its safety again from scratch.\n    5. The most important information is: Your final decision have to be one of the following action: IDLE, FASTER, SLOWER (you can not output other decisions like ACCELERATE, DECELERATE...)\n    \nConflicts and suggested passing orders (when suggested to pass second, better to slow down):\n\nReturn only JSON with exactly vehicle_id and decision, for example {\"vehicle_id\":3,\"decision\":\"IDLE\"}.\nYour simulation vehicle ID: 3. Available actions: [\"IDLE\", \"FASTER\", \"SLOWER\"]"
+              }
+            ],
+            "same_prompt_after_removing_memory_block": false
+          }
+        ]
+      },
+      "first_negotiation_difference": {
+        "step": 35,
+        "off": [
+          {
+            "first_vehicle": 3,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 5,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 5,
+            "second_vehicle": 3
+          },
+          {
+            "first_vehicle": 5,
+            "second_vehicle": 4
+          }
+        ],
+        "on": [
+          {
+            "first_vehicle": 3,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 5,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 5,
+            "second_vehicle": 3
+          },
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 5
+          }
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "Historical M18 vs M25, not a memory-only intervention",
+    "Display labels differ; negotiation can diverge without direct memory input",
+    "Earliest action difference is not proof of memory causation",
+    "Seed18 incomplete; seed19 not run"
+  ]
+}

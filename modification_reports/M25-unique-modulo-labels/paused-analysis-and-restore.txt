@@ -1,0 +1,74 @@
+M25 experiments paused; resource review, memory-only restoration, case analysis
+2026-11-29. No seed18 retry, no seed19, no changed wall limit.
+
+CORRECTION: An earlier chat reply incorrectly said M18 had 11 collisions.
+Audited M18 full20: 9 arrived inferred, 7 CAV collisions, 4 environment limits.
+Matched seeds0-17 only: M18 off =9 arrived/6 collisions/3 environment limits;
+M25 on =8 arrived/6 collisions/4 environment limits. Seeds18-19 excluded.
+Differences: seed1 arrived->environment limit; 12,17 arrived->collision;
+9,14 collision->arrived. Five cases had identical initial controlled-vehicle
+state records. This is a historical comparison, NOT memory-only causality:
+display labels/version/process-address allocations differ. Off seed17 also
+has its historical shutdown warning retained; not discarded or relabeled.
+
+Detailed prompt/raw reply/query/retrieved source metadata for the first action
+change in each changed-outcome case are in off-on-case-audit.json.
+For seed1/12/17 the first action divergence is step0. Examples:
+seed1 car3 SLOWER(off)->FASTER(on), conflict query with equal-close/speed delta0;
+it retrieved two seed0 'Conflict info is empty' records with score about.202,
+both comments recommending FASTER. No cutoff currently excludes these hits.
+seed12 cars4/6 IDLE->FASTER and seed17 cars2/3 IDLE->FASTER, using empty-conflict
+query and hits from seed7 steps218/229 car5, final actions[1]/[3], comments
+'recommended to FASTER'. Seed7's episode itself ended at environment limit.
+These comments were generated heuristically before the environment step;
+they are not retrospective success/safety labels. A matching query therefore
+does not imply the stored action caused a good outcome. Repeated generic
+records can supply similar suggestions across different situations.
+The first divergent action is only a lead, not proof of the eventual collision
+cause. No counterfactual Qwen replay has been run. Other outcomes improved too.
+Prompts differ in display names as well as memory; JSON stores both full texts.
+
+RESOURCE EVIDENCE:
+seed18 pre-start MemAvailable91.69GiB, post-shutdown91.88GiB; both GPUutil0%.
+These snapshots are outside Qwen execution and do not exclude contention later.
+No continuous CPU/GPU/IO history is present. Current checks cannot reconstruct
+past contention or assign ownership from a shared Unix account.
+Seed18 first-to-last negotiation request timestamps span3578s; summed recorded
+model-call time383.7s. Seed1 has249steps/span1140s/model581.4s; seed7 has249steps/
+span2849s/model603.9s; seed8 has249steps/span3366s/model570.3s. Corpus grew.
+A code-level suspect: every memory /status invokes snapshot_sha256(), retrieving
+all documents, metadata and embedding vectors and canonicalizing/hashing them.
+OriginalMemorySession calls status repeatedly around retrieval and writes.
+This proves repeated full-corpus work exists, not its exact measured share.
+Do not blame other users or change audit checks without profiling.
+New inspect_m25_resources.sh only reads resource/pressure/port/process metadata;
+its files remain in /home/nclab/Yizhen. It never signals or changes any process.
+
+RESTORE-ONLY TOOL:
+prepare_m25_seed18_memory.sh invokes recover_m25_seed18.py manually on Spark.
+2318 original evidence files pinned, exact 8064 retained +664 excluded IDs.
+Source /home/nclab/Yizhen/runs/M25-intersection-memory-on-20seeds-RCULJU.
+Never opens source Chroma. Rejects writer.lock without deleting it. Hashes and
+copies original directory, opens COPY only, verifies8728 snapshot, deletes only
+664 failed-attempt IDs, verifies8064 snapshot and all retained text/metadata.
+Before snapshot676fc9248029c7bc4d766dee91710aad64ba327f1b687d92dc16adb086ef4e86
+After snapshot12acf571e672d59eed9d32ba61d2539128595b607ff36c5f8cbc078d5c531e29
+Source bytes verified unchanged afterward. Original failure data preserved.
+Logical recovery is not bit-identical HNSW recovery. No re-embedding, no prompt,
+parser, formula, threshold, speed, priority or embedding-model change.
+Restored copy remains unused. This tool has no experiment launcher.
+
+LOCAL VALIDATION:
+6 restoration tests PASS including exact delete set, malformed boundary/rows,
+readonly/overlap guards, post-delete mismatch, evidence tamper, copy-only open,
+unchanged source bytes and never deleting active/stale writer locks.
+Actual exported source loader PASS:8064 retained/664 excluded; no DB opened.
+Collector regression tests PASS; Python3.8 grammar and git diff checks PASS.
+Assistant did not execute Spark commands or perform actual database recovery.
+
+NEXT INVESTIGATION, no experiment authorized or started:
+Read current resource archive. Review restored-copy receipt. Trace seed1/12/17
+from first differing decision to terminal event; compare safety text, passing
+orders and memory injection. Consider frozen-prompt counterfactual replay and
+independent retrieval diagnostics later, with explicit scope and separate data.
+Do not infer a memory benefit/harm from aggregate historical rates alone.
