@@ -1,0 +1,79 @@
+M26: frozen-vector retrieval layer diagnosis. 2026-11-30.
+User scope: investigate M25 memory candidate selection; traffic experiments paused.
+No production source, safety formula, threshold, priority, speed, distance,
+prompt, parser, memory text, corpus policy or retrieval settings are modified.
+
+BASELINE, not a retrieval fix:
+validation/trace_m25_retrieval_layers.sh manually launches one isolated process
+in existing /home/nclab/Yizhen/envs/memory-chroma0415-py312 on Spark.
+No SSH, Qwen, traffic or HTTP server. Existing local MiniLM CPU encoder only.
+No downloads/cloud embeddings. All new files under /home/nclab/Yizhen/runs/M26-*.
+No other user's service or system packages are changed.
+
+Guards and measurements:
+1. Verify all six original396 source hashes against retained-seed0.json; refuse
+writer.lock, do not remove it. Never open source Chroma/SQLite through a DB API.
+2. Copy original test-chroma, verify bytes, open only this new copy. Verify396
+count and expected logical snapshot before and after all queries.
+3. Pin the exact seed1 step0 first query record through existing M25 contract.
+Encode its original text ONCE with the pinned MiniLM. Save full384 query values,
+float32 vector SHA256, manifest and text. No stored-text proxy for the main query.
+4. Read raw float32 vectors from the copied SQLite add-only embeddings_queue.
+Independent cosine ranks all396; preserve sequence IDs and raw-vector hashes.
+5. Observer wrappers capture actual LocalHnswSegment.query_vectors results,
+BruteForceIndex.query results, and PersistentLocalHnswSegment.query_vectors
+merged results. Original arguments, results, locks and parameters are untouched.
+6. Query collection API once, then adapter once using the same saved vector.
+Trace both phases and require identical query vector hashes at every layer.
+7. Record runtime index membership from _id_to_label and current batch written
+IDs; derive exact ranks within each actual partition. Do not assume300/96.
+Save effective batch/sync/ef/M/thread settings, package versions and installed
+upstream source files/hashes. No ef/thread/batch/sync adjustment in baseline.
+8. Compare candidate IDs and reported distances to independent exact cosine.
+A returned ID tied at the boundary is not automatically a recall failure.
+Whole exact rankings and captured candidates are saved, including documents.
+9. Verify original source files still match. The copy's internal replay files
+may change, but no add/update/delete or new memory record is permitted.
+
+Interpretation:
+- Actual encoded query itself has poor exact neighbors: revisit query/model/
+vector provenance first; proxy cosine was not a historical query embedding.
+- HNSW partition exact best is high, but observed HNSW candidates are low:
+localize to graph construction/search or that layer's filtering, not final merge.
+- HNSW/BRUTE contain good candidates but persistent merge drops them: inspect
+merge/filter handling, including currently updated/deleted IDs (pilot expects0).
+- Persistent merge good, collection API bad: inspect API/metadata filtering.
+- API good, adapter bad: inspect distance conversion/order/cap logic.
+- No replay failure: no claim of disproving historical issue; original in-memory
+graph/query vector was not saved. Repeated fresh-process replays would be a
+separate diagnostic, with fixed saved query vector and no outcome-driven retries.
+
+Do not initially increase ef/top_k, rebuild a fresh index, force persistence,
+remove empty summaries, add a cutoff, change stored text, or replace ANN with
+exact search. Those change the retrieval experiment and can conceal localization.
+After baseline evidence, consider ONE-FACTOR copy-only tests, explicitly tagged:
+search ef variation; exact-search backend; separate rebuilt index. No formal
+traffic run until candidate-level evidence and comparison scope are reviewed.
+
+Local validation:
+5 diagnostic helper tests PASS: cosine/partition ranking, same-distance ties,
+wrong-distance detection, malformed vectors, observational hook argument/result
+identity and restoration after errors, missing hooks/different query hashes,
+raw SQLite queue decoding and rejection of non-add operations.
+14 existing adapter tests PASS,1 actual-backend test SKIPPED (Spark only).
+Python3.8 grammar PASS; git diff --check PASS.
+Newly attached original local test-chroma:6/6 source hashes matched receipt;
+396 rows decoded via temporary SQLite COPY, no source DB open in this check.
+No real MiniLM or Chroma was loaded on Windows. Spark diagnostic NOT executed.
+
+Upstream references inspected:
+https://github.com/chroma-core/chroma/blob/0.4.15/chromadb/segment/impl/vector/local_persistent_hnsw.py
+https://github.com/chroma-core/chroma/blob/0.4.15/chromadb/segment/impl/vector/hnsw_params.py
+0.4.15 defaults batch100/sync1000; metadata pickle existence controls index load.
+Do not infer actual replay partition solely from these defaults or bin lengths.
+
+Manual commands after pulling the committed script:
+bash validation/trace_m25_retrieval_layers.sh
+Return printed M26-retrieval-layers-*-review.tar.gz even on a diagnostic error.
+Archive includes query vector, layer JSON, source evidence and logs; excludes
+runtime caches and database-copy. Copy remains on Spark for later inspection.
