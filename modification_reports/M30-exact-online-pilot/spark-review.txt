@@ -1,0 +1,10 @@
+M30-review-vogE7S reviewed2026-12-01, Spark clean commit3f7b82c.
+PASS; seed1 completed20 steps,100 Qwen requests,80 queries and80 writes.
+Corpus396->476; source_unchanged true. Final snapshot
+97e8f316ebeb9771d00f078faa46996ec31d28b6f0c75fe15f213705f3d3d9dc.
+Explicit20-step limit, terminal=false, final agents_dones allfalse; no observed
+CAV/final-vehicle collision in20 records. Initial CAV3 exact candidates match
+M27/M28 /0/3 score1 and /8/3 score0.9902159597968261.
+Manager exit0/project_step_limit_reached. Owned Qwen shutdown exit0, clean,
+no known processes or port left, no shutdown warnings. This is not a full seed1
+arrival result or traffic benefit evidence.476-record pilot is excluded from M31.

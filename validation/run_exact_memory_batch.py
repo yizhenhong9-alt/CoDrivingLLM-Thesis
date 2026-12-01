@@ -1,0 +1,133 @@
+"""M31 manual formal exact memory-on sequence, fresh empty corpus, seeds0..19."""
+import argparse
+import json
+from pathlib import Path
+import platform
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from llm_controller.local_memory import canonical, manifest, personal_path, text_hash
+from llm_controller.memory_http import MemoryHTTPClient
+from llm_controller.memory_prompt import QUERY_SCHEMA
+from validation.memory_service_session import memory_service
+from validation.accept_memory_episode import validate_episode
+from validation.retain_m25_seed0 import validate_labels
+
+MAX_STEPS = 300
+WALL_SECONDS = 7200
+
+
+def require(ok,message):
+    if not ok:
+        raise ValueError(message)
+
+
+def outcome(episode,steps):
+    collision = any(s['info']['cav_crashed'] or any(v['crashed'] for v in s['final_vehicles']) for s in steps)
+    timed_out = len(steps) >= episode['config']['duration']*episode['config']['policy_frequency']-1
+    return ('cav_collision' if collision else 'environment_time_limit' if timed_out else
+            'all_arrived_inferred' if all(steps[-1]['info']['agents_dones']) else 'other_terminal')
+
+
+def execute_seeds(report,known,previous,run_one,save):
+    require(not known and not report['episodes'],'New empty sequence only; no resume or retained pilot')
+    for seed in range(20):
+        row = dict(seed=seed,status='running',initial_count=len(known),initial_snapshot_sha256=previous)
+        report['episodes'].append(row)
+        save()
+        result,events = run_one(seed,known,previous)
+        require(set(events).isdisjoint(known),'Duplicate cross-episode memory ID')
+        known.update(events)
+        previous = result['final_snapshot_sha256']
+        require(result['final_count'] == len(known),'Final count differs from verified writes')
+        row.update(result,status='verified')
+        save()
+        print('M31 seed {} verified; steps={}; outcome={}; corpus={}'.format(
+            seed,row['steps'],row['outcome'],len(known)),flush=True)
+    return previous
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--run-dir',type=Path,required=True)
+    args = parser.parse_args()
+    require(sys.platform == 'linux' and platform.machine() == 'aarch64' and
+            Path(sys.prefix) == Path('/home/nclab/Yizhen/envs/codriving-sim-py38'),'Existing Spark sim Python required')
+    run = personal_path(args.run_dir)
+    personal_path(ROOT)
+    require(run.is_dir() and not (run/'batch-result.json').exists() and not (run/'experiment-chroma').exists(),
+            'Fresh run only; preserve existing attempts, do not retry over them')
+    git = ['git','-c','safe.directory='+ROOT.as_posix()]
+    commit = subprocess.run(git+['rev-parse','HEAD'],cwd=str(ROOT),capture_output=True,text=True,check=True).stdout.strip()
+    dirty = subprocess.run(git+['status','--porcelain=v1'],cwd=str(ROOT),capture_output=True,text=True,check=True).stdout.strip()
+    require(not dirty,'Clean committed Spark checkout required; preserve edits and stop')
+    baseline = json.loads((ROOT/'validation/memory_on_baseline_contract.json').read_text())
+    report = dict(format='m31-exact-memory-on-v1',status='running',git_commit=commit,
+        seeds=list(range(20)),episodes=[],memory='on',search_mode='exact',initial_corpus='fresh-empty',
+        corpus_policy='shared-in-seed-order-original-per-vehicle-pre-step',test_only=False,
+        max_steps=MAX_STEPS,wall_seconds=WALL_SECONDS,baseline_contract=baseline,
+        wall_limit_note='7200s per episode instead of historical3600; resource timeout is failure, never traffic outcome',
+        comparison_limit='Historical off labels differ; current modulo labels may differ across processes; no pure-memory causal claim.')
+    save = lambda: (run/'batch-result.json').write_text(canonical(report)+'\n',encoding='utf-8')
+    save()
+    database,spec = run/'experiment-chroma',manifest(QUERY_SCHEMA)
+    known = {}
+    try:
+        with memory_service(run/'service',database,spec,18082,create=True,qwen_tokenizer=True,search_mode='exact'):
+            client = MemoryHTTPClient(spec,18082)
+            initial = client.status()
+            require(initial['count'] == 0 and initial['writable'] is True,'New empty writable corpus required')
+            report['initial_snapshot_sha256'] = initial['snapshot_sha256']
+            cfg = run/'memory-config.json'
+            cfg.write_text(canonical(dict(format='m22-original-v1',manifest=spec,port=18082,timeout=30,
+                store_path_sha256=text_hash(database.as_posix()),context_limit=2048,output_tokens=256,test_only=False))+'\n')
+            def run_one(seed,records,previous):
+                phase = run/('seed-{:02d}'.format(seed))
+                phase.mkdir()
+                command = ['/home/nclab/Yizhen/envs/qwen-vllm034-py312/bin/python','-B',
+                    str(ROOT/'validation/run_qwen_live_session.py'),'--output-dir',str(phase/'live'),
+                    '--project-entry','--seed',str(seed),'--max-steps',str(MAX_STEPS),
+                    '--wall-seconds',str(WALL_SECONDS),'--memory','on','--memory-config',str(cfg)]
+                with (phase/'console.txt').open('x',encoding='utf-8') as output:
+                    code = subprocess.run(command,cwd=str(ROOT),stdout=output,stderr=subprocess.STDOUT).returncode
+                report['episodes'][-1]['manager_exit_code'] = code
+                save()
+                require(code == 0,'Seed {} failed; retain partial writes; stop; NO automatic retry'.format(seed))
+                managers = list((phase/'live').glob('*/result.json'))
+                require(len(managers) == 1,'Exactly one manager required')
+                outer = json.loads(managers[0].read_text())
+                path = personal_path(Path(outer['traffic_report']))
+                ep = json.loads(path.read_text())
+                require(ep['git_commit'] == outer['git_commit'] == commit and ep['git_status'] == '',
+                        'Checkout changed during batch')
+                require(ep['config'] == baseline['config'] and ep['model'] == baseline['model'] and
+                        ep['parser_mode'] == 'strict' and ep['settings']['max_steps'] == MAX_STEPS and
+                        ep['settings']['wall_seconds'] == WALL_SECONDS,'Environment/model/settings mismatch')
+                require(ep['memory_session']['initial_snapshot_sha256'] == previous,'Seed boundary snapshot mismatch')
+                steps = [json.loads(personal_path(path.parent/name).read_text()) for name in ep['step_files']]
+                validate_episode(outer,ep,steps,expected_seed=seed,initial_records=records,test_only=False)
+                for step in steps:
+                    validate_labels(step)
+                events = {e['id']:e for s in steps for e in s['memory_updates']}
+                final = client.status()
+                require(final['count'] == ep['memory_session']['final_count'] == len(records)+len(events) and
+                        final['snapshot_sha256'] == ep['memory_session']['final_snapshot_sha256'],
+                        'Final service corpus differs from traffic receipts')
+                return dict(steps=len(steps),outcome=outcome(ep,steps),final_count=final['count'],
+                    final_snapshot_sha256=final['snapshot_sha256'],manager_report=str(managers[0]),episode_report=str(path),
+                    simulated_seconds=sum(s['step_observation']['simulated_seconds'] for s in steps)),events
+            previous = execute_seeds(report,known,initial['snapshot_sha256'],run_one,save)
+        report.update(status='completed',final_count=len(known),final_snapshot_sha256=previous)
+        save()
+        print('M31 seeds0-19 completed; retain full corpus and evidence',flush=True)
+    except BaseException as error:
+        report.update(status='stopped_requires_review',error_type=type(error).__name__,error=str(error),
+                      last_verified_count=len(known))
+        save()
+        raise
+
+
+if __name__ == '__main__':
+    main()

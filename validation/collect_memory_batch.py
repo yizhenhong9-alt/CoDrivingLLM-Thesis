@@ -26,7 +26,7 @@ def selected_files(source):
             # The pilot has a single-episode layout, map it to the existing whitelist.
             parts = (('seed-00',)+parts[1:]) if len(parts)>1 and parts[1]=='live' else parts[1:]
         if ((len(parts)==1 and p.name in root_names) or
-            parts in (('service','service-console.txt'), ('service','ready.json')) or
+            parts in (('service','service-console.txt'), ('service','ready.json'), ('service','search-mode.json')) or
             (len(parts)==2 and parts[0].startswith('seed-') and p.name=='console.txt') or
             (len(parts)==4 and parts[0].startswith('seed-') and parts[1]=='live' and
              p.name in {'result.json','server-console.txt','traffic-console.txt'}) or
@@ -42,8 +42,9 @@ def main():
     source=personal_path(args.source)
     if not source.is_dir() or not source.name.startswith(('M23-intersection-memory-on-20seeds-',
                                                         'M24-intersection-memory-on-20seeds-',
-                                                        'M25-intersection-memory-on-20seeds-')):
-        raise ValueError('Existing M23/M24/M25 source run required')
+                                                        'M25-intersection-memory-on-20seeds-',
+                                                        'M31-intersection-memory-on-20seeds-')):
+        raise ValueError('Existing M23/M24/M25/M31 source run required')
     target=Path(tempfile.mkdtemp(prefix=source.name.split('-')[0]+'-review-',
                                dir=str(personal_path(Path('/home/nclab/Yizhen/runs')))))
     for path in selected_files(source):

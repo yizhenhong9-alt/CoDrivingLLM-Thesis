@@ -1,0 +1,56 @@
+M31 formal exact memory-on sequence — prepared, NOT executed locally
+Date:2026-12-01
+
+Protocol
+New exclusive personal run, NEW EMPTY database, seeds0..19 in order, one attempt
+per seed, normal online per-vehicle retrieval and pre-step writes carried across
+seeds. test_only=false. No import from M25/M30 databases, no retained seed0,
+no recovery/resume switch, no overwrites. Original stores/failures are untouched.
+Chroma storage and MiniLM retained. Owned service explicitly exact with mode
+receipt checked. Other formal/default launchers remain HNSW and unchanged.
+One sequential owned Qwen session per seed; no concurrent Qwen starts.
+
+Settings
+Original intersection config from existing memory_on_baseline_contract checked
+on every episode. Model/revision and launch options remain existing pinned local
+ones. Strict parser, unchanged prompt/memory schema, safety/control rules.
+max_steps300 is a guard; natural terminal required (no bounded-pilot exemption).
+Simulation duration remains50 seconds at policy_frequency5.
+Episode real wall limit7200 instead of old3600: declared operational allowance
+for shared resources and exact retrieval. It does not change simulated duration,
+speed or actions. A real timeout is execution failure, not collision or an
+environment-time-limit outcome. Old time-censored attempts are not substituted
+or silently included in comparable completed-episode statistics.
+
+Verification
+Empty initial count and writable identity, per-seed checkout/config/model/strict
+settings, previous snapshot equality, all completed steps' unique label guard,
+strict responses/token budgets, candidate provenance and every verified write
+receipt/snapshot via existing full validate_episode. Final service count/hash
+matches per-episode result. Collision/environment limit can be valid results.
+Failure immediately stops: preserve partial writes, no automatic retry or later
+seed. Last verified count explicitly separate from possibly larger partial DB.
+Qwen manager clean shutdown required. Memory service owns only its own child.
+Resource/occupied-port gates retained, no changes to other users' files/processes.
+
+Review/export
+collect_memory_batch accepts new M31 prefix and includes exact-mode sidecar.
+Exports manager/raw step reports/logs and batch receipts even after failure;
+excludes Chroma/model/cache files. Full mutable database stays in new run.
+Launcher stores run-directory.txt; run stores launcher-directory.txt.
+All newly written Spark files/cache/socket paths stay under/home/nclab/Yizhen.
+Manual entry: bash validation/launch_exact_memory_batch.sh FRESH_M31_LAUNCH_DIR
+User uses nohup and stores launcher.pid; closing remote terminal is supported.
+
+Local checks
+28 tests PASS: new sequence/failure/empty/duplicate/count/classification/export
+checks plus existing M30/M28/terminal/live-step regressions. Tests use doubles,
+no Windows model or Chroma client loads. Python3.8 grammar, Bash syntax,
+editor diagnostics and diff whitespace checked.
+
+Interpretation
+M31 is a new exact-search memory-on series. All prior M25/M30 results remain
+separate. Old off baseline uses different vehicle labelling; modulo1000 labels
+can also differ across processes. Sequential corpus growth is order-dependent.
+Therefore this series alone does not establish a pure memory treatment effect,
+exact algorithm novelty, or safety improvement. Preserve unfavorable outcomes.
