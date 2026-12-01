@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import sys
+import time
 
 from .local_memory import (canonical, personal_path, validate_manifest, vector,
                            texts_checked)
@@ -41,7 +42,11 @@ class ChromaMemoryStore:
     close releases the application writer lock, not Chroma's internal resources.
     """
     def __init__(self, path, expected_manifest, *, create=False, writable=False,
-                 _client_factory=None):
+                 _client_factory=None, search_mode='hnsw'):
+        if search_mode not in ('hnsw', 'exact'):
+            raise ValueError('search_mode must be hnsw or exact')
+        self.search_mode = search_mode
+        self.last_search_metrics = None
         self.manifest = validate_manifest(expected_manifest)
         self.path = personal_path(path)
         self.writable = writable or create
@@ -125,6 +130,8 @@ class ChromaMemoryStore:
             raise ValueError('Chroma embedding round-trip mismatch')
 
     def search(self, embedding, top_k=2):
+        if self.search_mode == 'exact':
+            return self.search_exact(embedding, top_k)
         self._check()
         if type(top_k) is not int or not 1 <= top_k <= 100:
             raise ValueError('top_k must be 1..100')
@@ -161,6 +168,33 @@ class ChromaMemoryStore:
         # Legacy Chroma can return more than n_results. Validate every returned
         # row, then enforce the requested cap after the existing stable ordering.
         return sorted(rows, key=lambda row: (-row['score'], row['id']))[:size]
+
+    def search_exact(self, embedding, top_k=2):
+        """Read current committed rows on every query; no HNSW candidate step."""
+        from .exact_cosine import rank_chroma_rows
+        self.last_search_metrics = None
+        self._check()
+        if type(top_k) is not int or not 1 <= top_k <= 100:
+            raise ValueError('top_k must be 1..100')
+        query = vector(embedding, self.manifest['dimension'])
+        started = time.perf_counter()
+        count = self.count()
+        if not count:
+            self.last_search_metrics = dict(mode='exact', count=0, read_seconds=0.,
+                validate_score_sort_seconds=0., total_seconds=time.perf_counter()-started)
+            return []
+        read_started = time.perf_counter()
+        data = self.collection.get(include=['documents', 'metadatas', 'embeddings'])
+        read_finished = time.perf_counter()
+        if len(data['ids']) != count:
+            raise ValueError('Exact corpus changed during read')
+        rows = rank_chroma_rows(data, query, self.manifest['dimension'])
+        finished = time.perf_counter()
+        self.last_search_metrics = dict(mode='exact', count=count,
+            read_seconds=read_finished-read_started,
+            validate_score_sort_seconds=finished-read_finished,
+            total_seconds=finished-started)
+        return rows[:top_k]
 
     def count(self):
         self._check()

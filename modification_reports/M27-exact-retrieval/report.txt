@@ -1,0 +1,79 @@
+M27: frozen-query diagnosis and optional exact cosine retrieval
+Date: 2026-12-01. Experiments remain paused.
+
+Scope
+Keep local MiniLM, Chroma collection/storage, original memory text/metadata,
+top_k, prompt formatting, safety rules, thresholds and model deployment.
+No thresholds, compatibility filters, deduplication, cache or content redesign.
+No corpus re-embedding. Windows has newly imported physical pilot/batch stores;
+they were not opened with Chroma and no model was loaded on Windows.
+Existing four working-tree deletions are preserved and excluded from this commit.
+
+Implementation
+llm_controller/exact_cosine.py validates complete Chroma get rows and computes
+cosine using actual vector norms; sort score descending then ID ascending.
+Same hit envelope as existing adapter: id/text/metadata/score/distance.
+No fallback to empty hits for malformed vectors/metadata or backend failures.
+ChromaMemoryStore search_mode='hnsw' remains the default and retains the original
+query path. Explicit search_mode='exact' routes search() to search_exact().
+Each exact query reads current documents/metadata/embeddings from the collection.
+No cached matrix, no stale copy; add() and write verification are unchanged.
+last_search_metrics separates get time from validation/cosine/sort time and total.
+serve_local_memory.py accepts --search-mode hnsw|exact. Existing wrappers do not
+enable exact automatically. Existing ready.json contract is unchanged; console
+and search-mode.json record the selection. No formal batch was launched.
+
+Manual Spark diagnostic
+bash validation/compare_m25_exact_search.sh
+Uses the existing memory-chroma0415-py312 environment and verified local CPU
+MiniLM; no HTTP service, Qwen weights, simulation or resource/process changes.
+All outputs/caches/private copies are under /home/nclab/Yizhen/runs/M27-*.
+It validates pinned historical seed1/step0/CAV3 query evidence and pilot receipt.
+The raw recorded query, including whitespace, is encoded exactly ONCE. Frozen
+numeric query is reused for raw collection.query, original adapter, exact full
+ranking and all repeated benchmark requests. query-vector.json saves the text,
+manifest, numeric vector, text hash and float32 hash. Historical query embeddings
+were not saved, so this is a new-process replay rather than recovery of the old
+in-memory HNSW state. Runtime versions are recorded.
+
+Two required source boundaries, never opened directly:
+396: M25-memory-on-seed0-9lGes4/test-chroma
+snapshot faa12ad6edce7001d45ee4f5b00004ce9adafe46b7a91bcf49282687a9ba90f4
+8728: M25-intersection-memory-on-20seeds-RCULJU/experiment-chroma
+snapshot 676fc9248029c7bc4d766dee91710aad64ba327f1b687d92dc16adb086ef4e86
+Each is copied byte-for-byte before Chroma open and logically verified after
+opening its copy. A source writer.lock causes a stop; no locks are removed.
+All source file hashes are checked again in finally. Queries leave the logical
+diagnostic corpus unchanged. This does not assert Chroma leaves its copy files
+unchanged. No original DB or HNSW file is opened by a persistent client.
+
+Five repetitions on each size record raw results, adapter hits, exact hits,
+per-ID full exact rank/distance, candidate distance errors and best-distance gap.
+Different IDs with equal distances are valid boundary ties, not proof of recall
+failure. The 8728 corpus is only a current-size latency diagnostic, NOT the seed1
+historical corpus. Embedding time is measured once, outside search samples.
+Read/validation/cosine/sort are separated from model loading, source copy and
+snapshot audit costs. First vs subsequent samples are retained, not presented
+as a cold-cache latency distribution. No speed claim is made before Spark data.
+
+A second independent copy for each size receives one test_only diagnostic row
+with the same frozen vector (no extra encode). Next exact read must see count+1;
+full ranking must include that ID. Its rank and top100 visibility are recorded.
+These scratch copies are deliberately modified and never used for experiments.
+Original and query-only copies remain logically unchanged. Exported review tar
+contains reports, frozen vector and console only, excluding all DB/cache files.
+
+Local verification
+52 tests run: 51 PASS, 1 real-Chroma test intentionally skipped (Spark only).
+Nine new tests include independent SQLite cosine oracle, ties/opposite vectors,
+norm tolerance, malformed rows, empty corpus, add visibility, original default,
+HTTP hit compatibility, and complete diagnostic orchestration with doubles.
+Orchestration verifies exactly one encode for both cases and no source mutation.
+Python3.8 grammar and editor diagnostics pass. No real Spark replay was executed.
+
+Next gate
+Review Spark diagnosis.json before selecting exact for any driving experiment.
+Keep the memory-content redesign as a separate subsequent change. Previous
+restoration/continuation tools pin decision/service source versions and may
+correctly reject this newer checkout; do not relax those guards to restart old
+experiments. No seed18 retry or seed19 execution is part of M27.

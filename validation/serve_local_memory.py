@@ -137,6 +137,8 @@ def main():
     parser.add_argument('--port', type=int, default=18082)
     parser.add_argument('--create', action='store_true')
     parser.add_argument('--writable', action='store_true')
+    parser.add_argument('--search-mode', choices=('hnsw', 'exact'), default='hnsw',
+                        help='Explicit candidate search only; stored corpus and prompt unchanged')
     parser.add_argument('--qwen-tokenizer', action='store_true',
                         help='Load local tokenizer only for complete prompt counting; never Qwen weights')
     args = parser.parse_args()
@@ -180,12 +182,17 @@ def main():
             manifest = expected
         encoder = Encoder()
         encoder.encode = encode
-        store = ChromaMemoryStore(database, expected, create=args.create, writable=args.writable)
+        store = ChromaMemoryStore(database, expected, create=args.create, writable=args.writable,
+                                  search_mode=args.search_mode)
         counter = load_qwen_counter() if args.qwen_tokenizer else None
         server.RequestHandlerClass = make_handler(expected, LocalMemory(store, encoder), counter)
         (run/'ready.json').write_text(canonical(dict(manifest=expected, port=args.port,
                                                     writable=store.writable))+'\n', encoding='utf-8')
         print('M20-R7 memory ready: 127.0.0.1:{}'.format(args.port), flush=True)
+        print('Candidate search mode: '+args.search_mode, flush=True)
+        # Preserve the existing ready.json contract for default callers.
+        (run/'search-mode.json').write_text(canonical(dict(search_mode=args.search_mode,
+            tie_break='score-desc-id-asc', exact_matrix_cache=False))+'\n', encoding='utf-8')
         server.serve_forever()
     except KeyboardInterrupt:
         pass
