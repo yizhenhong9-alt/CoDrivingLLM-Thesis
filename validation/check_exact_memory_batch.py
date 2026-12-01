@@ -1,12 +1,50 @@
 """M31 sequence, failure stop, provenance and result-classification regressions."""
 import tempfile
+import copy
+import json
+from llm_controller.output_schema import label_negotiation_checks
 from pathlib import Path
 import unittest
-from validation.run_exact_memory_batch import execute_seeds, outcome, WALL_SECONDS, MAX_STEPS
+from validation.run_exact_memory_batch import execute_seeds, outcome, WALL_SECONDS, MAX_STEPS, validate_label_episode
 from validation.collect_memory_batch import selected_files
 
 
 class Tests(unittest.TestCase):
+
+    def test_label_receipts_reparsed_and_tampering_rejected(self):
+        names={i:'MDPVehicle #'+str(100+i) for i in range(4)}
+        raw=json.dumps({'decisions':[{'first_vehicle':names[0],'second_vehicle':names[1]}]})
+        labels={v:k for k,v in names.items()}
+        call=dict(stage='negotiation',negotiation_format='label-json',raw_response=raw,
+            context=dict(names={str(k):v for k,v in names.items()},pairs=[[0,1]]),
+            label_json_checks=label_negotiation_checks(raw,[[0,1]],labels),
+            parsers={'strict':dict(status='parsed',value=[dict(first_vehicle=0,second_vehicle=1)])})
+        step=dict(negotiation_format='label-json',vehicle_label_version='M25-modulo1000-unique',
+            vehicle_identifiers=[dict(simulation_id=i,legacy_label=n) for i,n in names.items()],
+            submitted_vehicle_actions=[dict(vehicle_id=i) for i in names],calls=[call])
+        outer=dict(negotiation_format='label-json')
+        ep=dict(settings=dict(negotiation_format='label-json'))
+        validate_label_episode(outer,ep,[step])
+        for kind in ('raw','mapping','receipt','normalized','format'):
+            bad=copy.deepcopy(step)
+            c=bad['calls'][0]
+            if kind=='raw': c['raw_response']='{decisions:[]}'
+            if kind=='mapping': c['context']['names']['0']='MDPVehicle #999'
+            if kind=='receipt': c['label_json_checks']['pairs_complete']=False
+            if kind=='normalized': c['parsers']['strict']['value'][0]['first_vehicle']=1
+            if kind=='format': bad['negotiation_format']='id-json'
+            with self.subTest(kind=kind),self.assertRaises(ValueError):
+                validate_label_episode(outer,ep,[bad])
+
+    def test_seed0_gate_stops_before_seed1(self):
+        seen=[]
+        def run(seed,*args):
+            seen.append(seed)
+            raise ValueError('label verification failed')
+        with self.assertRaisesRegex(ValueError,'label verification'):
+            execute_seeds(dict(experiment='M35',episodes=[]),{},'empty',run,lambda:None)
+        self.assertEqual(seen,[0])
+
     def test_fresh_sequence_zero_through_nineteen(self):
         report,known,seen = dict(episodes=[]),{},[]
         def run(seed,records,previous):

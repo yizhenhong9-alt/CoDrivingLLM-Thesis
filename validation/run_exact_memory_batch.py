@@ -14,6 +14,7 @@ from llm_controller.memory_prompt import QUERY_SCHEMA
 from validation.memory_service_session import memory_service
 from validation.accept_memory_episode import validate_episode
 from validation.retain_m25_seed0 import validate_labels
+from llm_controller.output_schema import label_mapping, parse_negotiation, label_negotiation_checks
 
 MAX_STEPS = 300
 WALL_SECONDS = 7200
@@ -22,6 +23,30 @@ WALL_SECONDS = 7200
 def require(ok,message):
     if not ok:
         raise ValueError(message)
+
+
+def validate_label_episode(outer, episode, steps):
+    """Reparse saved raw replies independently before advancing the corpus boundary."""
+    require(outer.get('negotiation_format') == 'label-json' and
+            episode['settings'].get('negotiation_format') == 'label-json',
+            'M35 requires explicit label-json in manager and episode')
+    for step in steps:
+        validate_labels(step)
+        call = step['calls'][0]
+        require(step.get('negotiation_format') == call.get('negotiation_format') == 'label-json' and
+                call['stage'] == 'negotiation', 'M35 negotiation format mismatch')
+        names = {r['simulation_id']: r['legacy_label'] for r in step['vehicle_identifiers']}
+        context_names = {str(key): value for key,value in names.items()}
+        require({str(key): value for key,value in call['context']['names'].items()} == context_names,
+                'Saved negotiation mapping differs from registered vehicles')
+        labels = label_mapping(names)
+        pairs = call['context']['pairs']
+        parsed = parse_negotiation(call['raw_response'], pairs, label_to_id=labels)
+        checks = label_negotiation_checks(call['raw_response'], pairs, labels)
+        require(call['label_json_checks'] == checks and checks['pairs_complete'],
+                'Label completeness receipt mismatch')
+        require(call['parsers']['strict']['status'] == 'parsed' and
+                call['parsers']['strict']['value'] == parsed, 'Label normalized decisions mismatch')
 
 
 def outcome(episode,steps):
@@ -50,7 +75,7 @@ def execute_seeds(report,known,previous,run_one,save):
 
 
 def main(experiment='M31'):
-    require(experiment in ('M31','M33'),'Unknown experiment version')
+    require(experiment in ('M31','M33','M35'),'Unknown experiment version')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-dir',type=Path,required=True)
     args = parser.parse_args()
@@ -75,6 +100,12 @@ def main(experiment='M31'):
         report.update(negotiation_prompt='M32-no-fixed-numeric-example',
             distance_summary='M32-other-vehicle-distance-field-fix',
             fixed_case_live_replay='not-run-user-selected-fresh-seed0-batch')
+    if experiment == 'M35':
+        report.update(negotiation_format='label-json', negotiation_prompt='M34-label-json',
+            distance_summary='M32-other-vehicle-distance-field-fix',
+            arrival_policy='unchanged-current-state-all-controlled-vehicles',
+            seed0_gate='full natural-terminal episode and memory/label/shutdown verification before seed1',
+            fixed_case_live_replay='M34-reviewed-6-scenes-12-calls-all-pairs-passed')
     save = lambda: (run/'batch-result.json').write_text(canonical(report)+'\n',encoding='utf-8')
     save()
     database,spec = run/'experiment-chroma',manifest(QUERY_SCHEMA)
@@ -95,6 +126,8 @@ def main(experiment='M31'):
                     str(ROOT/'validation/run_qwen_live_session.py'),'--output-dir',str(phase/'live'),
                     '--project-entry','--seed',str(seed),'--max-steps',str(MAX_STEPS),
                     '--wall-seconds',str(WALL_SECONDS),'--memory','on','--memory-config',str(cfg)]
+                if experiment == 'M35':
+                    command.extend(['--negotiation-format','label-json'])
                 with (phase/'console.txt').open('x',encoding='utf-8') as output:
                     code = subprocess.run(command,cwd=str(ROOT),stdout=output,stderr=subprocess.STDOUT).returncode
                 report['episodes'][-1]['manager_exit_code'] = code
@@ -113,6 +146,8 @@ def main(experiment='M31'):
                 require(ep['memory_session']['initial_snapshot_sha256'] == previous,'Seed boundary snapshot mismatch')
                 steps = [json.loads(personal_path(path.parent/name).read_text()) for name in ep['step_files']]
                 validate_episode(outer,ep,steps,expected_seed=seed,initial_records=records,test_only=False)
+                if experiment == 'M35':
+                    validate_label_episode(outer,ep,steps)
                 for step in steps:
                     validate_labels(step)
                 events = {e['id']:e for s in steps for e in s['memory_updates']}

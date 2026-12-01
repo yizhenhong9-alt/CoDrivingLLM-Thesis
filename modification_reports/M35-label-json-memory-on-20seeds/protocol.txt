@@ -1,0 +1,26 @@
+﻿M35 protocol (prepared locally; Spark traffic not run by agent)
+
+Purpose: evaluate M34 vehicle-label JSON negotiation in a fresh online exact-memory sequence.
+Explicit label-json, strict parser; original traffic-police role/conflict descriptions.
+Action prompts/parsing, MiniLM, Chroma storage, exact search and memory text/update policy retained.
+Fresh empty independent corpus; seeds 0..19 share writes in order. No historical corpus import.
+Seed 0 must pass full episode, raw-label reparse, rolling memory and clean shutdown checks before seed 1.
+A verified collision or environment time limit is an experimental outcome, not a launcher failure.
+Any parser/receipt/service/wall-time failure stops; preserve partial writes; no retry or later seeds.
+300 step guard, 7200 real seconds per seed; simulated environment duration remains 50 seconds.
+Arrival/route/current-state all-controlled terminal behavior remains unchanged from M33.
+Labels remain M25 unique modulo1000; numbers can differ across processes.
+Do not claim pure memory causality against historical memory-off or guaranteed safety improvement.
+
+M34 reviewed evidence: M34-review-fuiY5T; clean a91e772 checkout.
+6 saved scenes x 2 formats = 12 real Qwen negotiation requests.
+Both modes: JSON/schema/identity/complete pairs 6/6; manager clean shutdown.
+Mean input tokens: id-json 560.1667; label-json 479.1667.
+Two M31 scenes reversed passing orders between modes; four M24 scenes agreed.
+No traffic, action calls, embeddings or memory writes in M34; no traffic success rate inferred.
+
+Local validation: 86 stdlib/double tests passed; Bash syntax checked.
+New tests independently reparse raw label replies and reject changed raw text, mappings,
+completeness receipts, normalized orders or mode; seed0 failure prevents seed1.
+Spark execution is manual only, all outputs under /home/nclab/Yizhen.
+Old failed corpora and user deletions are preserved.

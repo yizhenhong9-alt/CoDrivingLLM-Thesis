@@ -44,8 +44,9 @@ def main():
                                                         'M24-intersection-memory-on-20seeds-',
                                                         'M25-intersection-memory-on-20seeds-',
                                                         'M31-intersection-memory-on-20seeds-',
-                                                        'M33-intersection-memory-on-20seeds-')):
-        raise ValueError('Existing M23/M24/M25/M31/M33 source run required')
+                                                        'M33-intersection-memory-on-20seeds-',
+                                                        'M35-intersection-memory-on-20seeds-')):
+        raise ValueError('Existing M23/M24/M25/M31/M33/M35 source run required')
     target=Path(tempfile.mkdtemp(prefix=source.name.split('-')[0]+'-review-',
                                dir=str(personal_path(Path('/home/nclab/Yizhen/runs')))))
     for path in selected_files(source):
