@@ -293,7 +293,7 @@ def main():
     if args.memory == 'on' and not args.project_entry:
         report['scope'] = 'M22 original per-vehicle retrieval and writes; real replies, no env.step'
     if args.memory_replay_config is not None:
-        report['scope'] = 'M21-R3 two frozen real-retrieval prompts; no simulator or env.step'
+        report['scope'] = 'Two frozen real-retrieval action prompts; no simulator or env.step'
         report['memory_replay_config'] = str(args.memory_replay_config)
     if args.project_entry:
         report["scope"] = "original project entry, bounded episode"

@@ -1,0 +1,9 @@
+Reviewed 2026-12-01: M28-review-A08qTp, commit c90ba95, clean Spark worktree.
+Acceptance PASS; exact service mode verified; readonly count396; snapshot
+faa12ad6edce7001d45ee4f5b00004ce9adafe46b7a91bcf49282687a9ba90f4.
+Source-integrity unchanged=true. Exact candidates pilot /0/3 and /8/3,
+scores1.0 and0.9902159597968261, identical to M27.
+Historical complete prompt981 tokens; exact993 tokens; both contain two complete
+memories, no exclusions; with256 output tokens total1237 and1249 <=2048.
+Independently recomputed base/HNSW/exact/query SHA256 and compared full strings
+to committed frozen-preview.json: all match. No new Qwen reply or traffic outcome.

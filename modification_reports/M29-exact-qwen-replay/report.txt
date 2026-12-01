@@ -1,0 +1,47 @@
+M29 frozen Qwen action comparison — manual Spark acceptance
+Date: 2026-12-01
+
+Scope
+Exactly two new requests in one owned Qwen session, HNSW control followed by
+exact-memory prompt, temperature0, max_tokens256, context2048. Both use the same
+M25 seed1 step0 CAV3 context and negotiation result. The complete M28 prompts
+and source step are pinned by SHA256. No simulator, negotiation request, Chroma
+service, embedding call or memory writes. No change to prompt serialization,
+parser, decision rules, safety logic or formal batch defaults.
+
+Implementation
+memory_replay.load_config dispatches only the explicit new m29-exact-frozen-v1
+format to exact_replay.load_bundle. Previous M21 format and validation are kept.
+The new loader verifies source bytes, rebuilds both prompts with the existing
+memory serializer, checks counts/budgets and identical historical control.
+prepare_exact_replay checks local tokenizer counts981/993 again before launch.
+The existing run_qwen_live_session manager owns startup, readiness and shutdown
+and records system resource snapshots. Existing available-memory/port/model/
+GPU-UUID/version gates remain unchanged. Port conflicts fail, no service takeover.
+Shutdown signals only the newly spawned API parent; no process-group kill.
+Strict parser failure stops without retry and preserves raw text/API responses.
+Successful run requires two parsed actions and existing clean shutdown receipts.
+
+Manual Spark command
+bash validation/accept_exact_replay.sh
+All new outputs/caches are under /home/nclab/Yizhen. Only existing local model
+and environments are used. This DOES load Qwen weights and consume shared GPU.
+It installs/downloads/redeploys nothing. Wrapper exports only reports and logs,
+not model, database or cache trees, including failure reports when available.
+No automatic second launch, retry, later seed or batch is performed.
+
+Validation
+27 stdlib regression tests PASS (M29, existing replay, M28). Test changes cover
+source drift, altered prompts/counts, successful exactly-two-call strict replay,
+raw/API persistence and first-response rejection stopping before the second.
+Actual returned M28 archive plus original M25 source were successfully loaded
+through the new loader using local path mapping without models/Chroma.
+Python3.8 grammar and Bash syntax checks PASS; editor Python diagnostics clean.
+
+Interpretation
+One request per condition tests integration and provides a concrete response
+comparison. It is not a statistical evaluation, traffic run or proof of a
+memory benefit. Temperature0 does not guarantee bitwise reproducibility.
+The historical FASTER reply is retained separately from the new HNSW reply.
+Model output cannot be evaluated as a safety outcome without a later controlled
+traffic study. M25 seed18/19 and all formal experiments remain paused.

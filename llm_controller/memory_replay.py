@@ -15,6 +15,9 @@ def require(ok, message):
 def load_config(path):
     path = personal_path(path)
     config = json.loads(path.read_text(encoding='utf-8'))
+    if config.get('format') == 'm29-exact-frozen-v1':
+        from .exact_replay import load_bundle
+        return load_bundle(path, config)
     require(config['format'] == 'm21-r3-frozen-retrieval-v1' and
             config['model'] == MODEL and config['context_limit'] == 2048 and
             config['output_tokens'] == 256, 'Unsupported memory replay config')
@@ -90,6 +93,9 @@ def run_replay(bundle, transport, report, persist):
                   memory_mode='frozen-test-retrieval-replay', config_sha256=bundle['config_sha256'],
                   snapshot_sha256=bundle['snapshot_sha256'],
                   limitation='Two saved real retrieval prompts; no current simulator, online retrieval, negotiation call, writes or traffic steps.')
+    if bundle['config'].get('format') == 'm29-exact-frozen-v1':
+        report['scope'] = 'M29 historical HNSW versus exact; one request each, in that order'
+        report['limitation'] += ' Single fixed case; no traffic outcome or statistical effect claim.'
     for case in bundle['cases']:
         entry = dict(messages=case['messages'], context=case['context'],
                      memory_receipt=case['memory_receipt'], input_tokens=case['input_tokens'])
