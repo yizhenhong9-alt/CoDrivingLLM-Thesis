@@ -1,0 +1,39 @@
+﻿M37 continuation protocol: retained verified M36 seed0 + seeds1..19
+
+Reviewed M36 archive: M36-review-fpv2czsv; 116 SHA256 files verified locally.
+Clean source commit 8bae18e28f0ea67774c4b27ce346b3f3d35b2fe1.
+Seed0: 99 steps, 19.733333 simulated seconds, no CAV collision, all four agents_dones true.
+41 actual negotiation calls parsed; 58 program empty decisions excluded from model success rate.
+396 action calls, 396 retrievals, 396 writes. Raw API text/tokens and rolling receipts verified.
+Qwen clean shutdown. Final snapshot 89248632a74da0905202c17dcb655cedaaa78452109f79ee0b1fbc0b91981d21.
+
+Manual launch: validation/launch_m37_memory_on.sh with a fresh personal M37-launch-* directory.
+Exact source: /home/nclab/Yizhen/runs/M36-intersection-memory-on-seed0-Xh4Mz8.
+Never open source Chroma; inventory its files and copy to new M37 experiment-chroma.
+Pinned contract covers 115 reviewed source evidence files (archive-only SOURCE.txt excluded).
+Validate full seed0 episode/raw labels/memory and require decision/model-service sources unchanged.
+Reject a source writer.lock; never remove it. Reject database symlinks and reused targets.
+Verify physical file hashes before opening COPY only in existing Spark memory environment;
+verify all 396 IDs, text, metadata and logical snapshot. Verify source files unchanged after prep.
+Copy reviewed seed0 evidence into retained-seed0; preserve preparation receipt/console on failure.
+No traffic starts until preparation succeeds and exact writable service confirms count/snapshot.
+
+Continue 1..19 exactly once in sequence with M36 label-json/empty-conflict behavior,
+exact search, local MiniLM, original pre-step writes and shared corpus. No seed0 rerun.
+Seed0 row retained with source commit/provenance; later rows record current committed checkout.
+No modification of safety formulas/thresholds/priority/signed distance/speed or arrival/route rules.
+300 step guard and 7200 real-second wall limit per episode; simulated duration50 unchanged.
+Collision and simulated timeout are valid traffic outcomes. Runtime/parser/receipt failure stops,
+retains partial writes and launches no later seeds or retries. Never overwrite old/failed corpora.
+A new attempt requires a separate explicit protocol; do not relaunch the same run.
+
+Local: 94 stdlib/double tests PASS; Python3.8/Bash syntax and decision-source diff PASS.
+Real M36 source evidence reloaded with both episode and label validators: 396 records PASS.
+Tests cover 1..19 order/boundaries, seed1 failure stopping, bad snapshot/count/scope,
+copy IDs/text mismatch, opening COPY only, original unchanged, reused target rejection,
+failed copy verification preserving partial files, plus previous 90 regression checks.
+No Windows model/Chroma/simulation execution. Spark preparation/execution remains user-manual.
+
+Comparison: one successful seed0 does not establish overall traffic improvement or memory benefit.
+Historical memory-off has different prompts/labels; no pure-memory causal claim.
+All new Spark files/caches under /home/nclab/Yizhen. Do not affect other shared-account users.

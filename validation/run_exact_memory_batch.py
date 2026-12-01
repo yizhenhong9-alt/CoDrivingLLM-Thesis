@@ -68,8 +68,17 @@ def outcome(episode,steps):
             'all_arrived_inferred' if all(steps[-1]['info']['agents_dones']) else 'other_terminal')
 
 
-def execute_seeds(report,known,previous,run_one,save):
-    require(not known and not report['episodes'],'New empty sequence only; no resume or retained pilot')
+def execute_seeds(report,known,previous,run_one,save,*,retained=False):
+    if retained:
+        from validation.retain_m36_seed0 import COUNT, SNAPSHOT
+        require(report.get('experiment') == 'M37' and report.get('seeds') == list(range(1,20)) and
+                len(known) == COUNT and previous == SNAPSHOT and len(report['episodes']) == 1 and
+                report['episodes'][0]['seed'] == 0 and report['episodes'][0]['status'] == 'verified' and
+                report['episodes'][0]['final_count'] == COUNT and
+                report['episodes'][0]['final_snapshot_sha256'] == SNAPSHOT,
+                'Verified retained M36 seed0 boundary required')
+    else:
+        require(not known and not report['episodes'],'New empty sequence only; no resume or retained pilot')
     for seed in report.get('seeds', list(range(20))):
         row = dict(seed=seed,status='running',initial_count=len(known),initial_snapshot_sha256=previous)
         report['episodes'].append(row)
@@ -87,7 +96,7 @@ def execute_seeds(report,known,previous,run_one,save):
 
 
 def main(experiment='M31'):
-    require(experiment in ('M31','M33','M35','M36'),'Unknown experiment version')
+    require(experiment in ('M31','M33','M35','M36','M37'),'Unknown experiment version')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-dir',type=Path,required=True)
     args = parser.parse_args()
@@ -112,7 +121,7 @@ def main(experiment='M31'):
         report.update(negotiation_prompt='M32-no-fixed-numeric-example',
             distance_summary='M32-other-vehicle-distance-field-fix',
             fixed_case_live_replay='not-run-user-selected-fresh-seed0-batch')
-    if experiment in ('M35','M36'):
+    if experiment in ('M35','M36','M37'):
         report.update(negotiation_format='label-json', negotiation_prompt='M34-label-json',
             distance_summary='M32-other-vehicle-distance-field-fix',
             arrival_policy='unchanged-current-state-all-controlled-vehicles',
@@ -123,15 +132,36 @@ def main(experiment='M31'):
         report['seeds'] = [0]
         report['scope'] = 'seed0-only-acceptance-no-later-seeds'
         report['seed0_gate'] = 'full episode and receipts; stop after seed0 even when verified'
+    if experiment == 'M37':
+        report.update(empty_conflict_policy='M36-program-empty-no-negotiation-call',
+            seeds=list(range(1,20)), initial_corpus='verified-copy-of-M36-seed0-396',
+            scope='retain-seed0-run-seeds1-through19',
+            seed0_gate='reviewed M36 evidence and physical/logical database copy before seed1')
     save = lambda: (run/'batch-result.json').write_text(canonical(report)+'\n',encoding='utf-8')
     save()
     database,spec = run/'experiment-chroma',manifest(QUERY_SCHEMA)
     known = {}
     try:
-        with memory_service(run/'service',database,spec,18082,create=True,qwen_tokenizer=True,search_mode='exact'):
+        retained = experiment == 'M37'
+        if retained:
+            from validation.retain_m36_seed0 import SOURCE, SNAPSHOT, load_evidence
+            with (run/'preparation-console.txt').open('x',encoding='utf-8') as output:
+                code = subprocess.run(['/home/nclab/Yizhen/envs/memory-chroma0415-py312/bin/python','-B',
+                    str(ROOT/'validation/retain_m36_seed0.py'),'--run-dir',str(run)],
+                    cwd=str(ROOT),stdout=output,stderr=subprocess.STDOUT).returncode
+            require(code == 0,'M36 seed0 copy preparation failed; NO traffic started')
+            row,known = load_evidence(SOURCE)
+            row.update(retained=True, provenance='reviewed-M36-seed0',source_commit='8bae18e28f0ea67774c4b27ce346b3f3d35b2fe1')
+            report['episodes'] = [row]
+            report['retained_seed0_source'] = str(SOURCE)
+            save()
+        with memory_service(run/'service',database,spec,18082,create=not retained,writable=retained,
+                            qwen_tokenizer=True,search_mode='exact'):
             client = MemoryHTTPClient(spec,18082)
             initial = client.status()
-            require(initial['count'] == 0 and initial['writable'] is True,'New empty writable corpus required')
+            require(initial['count'] == len(known) and initial['writable'] is True,'Initial writable corpus mismatch')
+            if retained:
+                require(initial['snapshot_sha256'] == SNAPSHOT,'Retained boundary snapshot mismatch')
             report['initial_snapshot_sha256'] = initial['snapshot_sha256']
             cfg = run/'memory-config.json'
             cfg.write_text(canonical(dict(format='m22-original-v1',manifest=spec,port=18082,timeout=30,
@@ -143,7 +173,7 @@ def main(experiment='M31'):
                     str(ROOT/'validation/run_qwen_live_session.py'),'--output-dir',str(phase/'live'),
                     '--project-entry','--seed',str(seed),'--max-steps',str(MAX_STEPS),
                     '--wall-seconds',str(WALL_SECONDS),'--memory','on','--memory-config',str(cfg)]
-                if experiment in ('M35','M36'):
+                if experiment in ('M35','M36','M37'):
                     command.extend(['--negotiation-format','label-json'])
                 with (phase/'console.txt').open('x',encoding='utf-8') as output:
                     code = subprocess.run(command,cwd=str(ROOT),stdout=output,stderr=subprocess.STDOUT).returncode
@@ -163,7 +193,7 @@ def main(experiment='M31'):
                 require(ep['memory_session']['initial_snapshot_sha256'] == previous,'Seed boundary snapshot mismatch')
                 steps = [json.loads(personal_path(path.parent/name).read_text()) for name in ep['step_files']]
                 validate_episode(outer,ep,steps,expected_seed=seed,initial_records=records,test_only=False)
-                if experiment in ('M35','M36'):
+                if experiment in ('M35','M36','M37'):
                     validate_label_episode(outer,ep,steps)
                 for step in steps:
                     validate_labels(step)
@@ -175,7 +205,7 @@ def main(experiment='M31'):
                 return dict(steps=len(steps),outcome=outcome(ep,steps),final_count=final['count'],
                     final_snapshot_sha256=final['snapshot_sha256'],manager_report=str(managers[0]),episode_report=str(path),
                     simulated_seconds=sum(s['step_observation']['simulated_seconds'] for s in steps)),events
-            previous = execute_seeds(report,known,initial['snapshot_sha256'],run_one,save)
+            previous = execute_seeds(report,known,initial['snapshot_sha256'],run_one,save,retained=retained)
         report.update(status='completed',final_count=len(known),final_snapshot_sha256=previous)
         save()
         print(experiment+' requested seeds completed; retain full corpus and evidence',flush=True)
