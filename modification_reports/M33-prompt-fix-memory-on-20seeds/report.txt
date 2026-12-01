@@ -1,0 +1,46 @@
+M33 new formal series after M32, user-selected fresh seed0 restart
+Date:2026-12-01
+
+User chose new seed0 restart instead of the proposed fixed-case Qwen replay.
+Do not treat the six saved M32 cases as live-validated: no new model responses
+have been generated for them. Prompt reliability is still being evaluated.
+
+Protocol
+New M33 directory and NEW EMPTY Chroma store, exact cosine search, seed0..19 in
+order, online memory carried across seeds. No retained pilot, old memory import,
+seed14 restore, old M31 append or old failure overwrite. test_only=false.
+M32 negotiation instruction without fixed3/4 example; strict JSON/parser and
+full-pair completeness retained. M32 other-vehicle distance summary fix included.
+No safety formula/threshold/priority/signed-distance/speed changes.
+Same M31 config,300-step guard,7200-second real wall limit, original simulated
+duration. Natural episode terminal required. Collision is a valid traffic result;
+parser/service/resource/time-limit execution failure stops, no automatic retry.
+
+Implementation
+run_m33_memory_on.py invokes existing full exact runner with experiment=M33.
+Reports have m33 format/experiment, explicit prompt/distance version and explicit
+fixed-case-live-replay-not-run disclosure. Per-seed config/git/snapshot/write/
+candidate/token/label guards and owned service shutdown retained.
+Existing M31 entry remains available; do not use it for this new launch.
+launch_m33_memory_on.sh exclusively creates M33 paths and archive collection
+accepts M33 prefix. All Spark new files/caches remain under/home/nclab/Yizhen.
+No SSH, installation, downloads, model redeployment or other-user process changes.
+
+Manual launch
+bash validation/launch_m33_memory_on.sh FRESH_M33_LAUNCH_DIRECTORY
+Use nohup, keep launcher.pid and displayed log path. Archives after success or
+failure are M33-review-*.tar.gz; database/cache/model files are not exported.
+Original M31 4680-record partial database and all old results stay preserved.
+
+Validation
+33 stdlib tests PASS for exact sequence/fail-stop/empty corpus, M32 field/prompt,
+strict parser and orchestration. Python3.8 grammar, Bash syntax, editor diagnostics
+and diff whitespace PASS. No Windows models/Chroma loaded. Nothing launched on
+Spark by the assistant; user manually launches after pulling the new commit.
+
+Limits
+New prompt is a new version, not a successful retry of unchanged M31 seed14.
+Do not pool old episodes with M33. Process-derived labels can differ across runs;
+old memory-off baseline therefore does not establish pure-memory causal effects.
+Memory growth is seed-order dependent. Improved prompt compliance or traffic
+performance remains unproven until the new results are examined.

@@ -44,12 +44,13 @@ def execute_seeds(report,known,previous,run_one,save):
         require(result['final_count'] == len(known),'Final count differs from verified writes')
         row.update(result,status='verified')
         save()
-        print('M31 seed {} verified; steps={}; outcome={}; corpus={}'.format(
-            seed,row['steps'],row['outcome'],len(known)),flush=True)
+        print('{} seed {} verified; steps={}; outcome={}; corpus={}'.format(
+            report.get('experiment','M31'),seed,row['steps'],row['outcome'],len(known)),flush=True)
     return previous
 
 
-def main():
+def main(experiment='M31'):
+    require(experiment in ('M31','M33'),'Unknown experiment version')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-dir',type=Path,required=True)
     args = parser.parse_args()
@@ -64,12 +65,16 @@ def main():
     dirty = subprocess.run(git+['status','--porcelain=v1'],cwd=str(ROOT),capture_output=True,text=True,check=True).stdout.strip()
     require(not dirty,'Clean committed Spark checkout required; preserve edits and stop')
     baseline = json.loads((ROOT/'validation/memory_on_baseline_contract.json').read_text())
-    report = dict(format='m31-exact-memory-on-v1',status='running',git_commit=commit,
+    report = dict(format=experiment.lower()+'-exact-memory-on-v1',experiment=experiment,status='running',git_commit=commit,
         seeds=list(range(20)),episodes=[],memory='on',search_mode='exact',initial_corpus='fresh-empty',
         corpus_policy='shared-in-seed-order-original-per-vehicle-pre-step',test_only=False,
         max_steps=MAX_STEPS,wall_seconds=WALL_SECONDS,baseline_contract=baseline,
         wall_limit_note='7200s per episode instead of historical3600; resource timeout is failure, never traffic outcome',
         comparison_limit='Historical off labels differ; current modulo labels may differ across processes; no pure-memory causal claim.')
+    if experiment == 'M33':
+        report.update(negotiation_prompt='M32-no-fixed-numeric-example',
+            distance_summary='M32-other-vehicle-distance-field-fix',
+            fixed_case_live_replay='not-run-user-selected-fresh-seed0-batch')
     save = lambda: (run/'batch-result.json').write_text(canonical(report)+'\n',encoding='utf-8')
     save()
     database,spec = run/'experiment-chroma',manifest(QUERY_SCHEMA)
@@ -121,7 +126,7 @@ def main():
             previous = execute_seeds(report,known,initial['snapshot_sha256'],run_one,save)
         report.update(status='completed',final_count=len(known),final_snapshot_sha256=previous)
         save()
-        print('M31 seeds0-19 completed; retain full corpus and evidence',flush=True)
+        print(experiment+' seeds0-19 completed; retain full corpus and evidence',flush=True)
     except BaseException as error:
         report.update(status='stopped_requires_review',error_type=type(error).__name__,error=str(error),
                       last_verified_count=len(known))
