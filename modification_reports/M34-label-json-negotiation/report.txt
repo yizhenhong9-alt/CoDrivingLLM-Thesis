@@ -1,0 +1,73 @@
+M34 independent vehicle-label JSON negotiation version
+Date:2026-12-01
+
+Scope and interface
+User approved the maximum-original-semantics proposal. Preserve existing traffic
+police role, current conflict descriptions, speeds/distances and passing-order
+task. Add label-json as an explicit opt-in; id-json remains the unchanged default.
+Output is one valid decisions JSON object with first_vehicle/second_vehicle exact
+MDPVehicle/IDMVehicle display labels. Placeholder example contains no real car
+numbers. No Final Answer, Markdown fence, ellipsis or model-visible Mapping/Pairs
+in label mode. Backend context still records exact mapping and expected pairs.
+This is a new output interface/prompt, not a prompt-neutral whitespace repair.
+
+Validation and downstream compatibility
+json.loads via existing _object handles layout/order; duplicate keys and wrong
+schema reject. regex fullmatch checks parsed string label format only. Mapping
+is checked for unique labels before inversion; unknown labels reject; displayed
+number is NEVER interpreted as internal ID. Returned orders are normalized to
+internal integer IDs and undergo the same pair completeness/identity checks.
+Self, wrong, duplicate or missing pairs reject; no fuzzy correction/fallback.
+Production strict label rejection stops before action calls. The existing
+program-generated label bridge retains json.dumps formatting for old helper
+regex. Action prompt construction/parser, memory retrieval/storage/update,
+safety formulas/thresholds/priorities/signed distance/speeds and terminal logic
+are unchanged. Same chosen order yields identical downstream action prompts in
+flow regression. Different model choices can naturally change downstream text.
+
+Activation
+Run_multi_CAV_LLM.py and the existing owned Qwen manager accept
+--negotiation-format label-json with strict parser. Manager label option requires
+project-entry; it is not silently applied to old frozen action replay/single-step
+routes. Existing M33 launcher does not set this flag and remains id-json.
+Report settings and label-mode step/call receipts identify selected version.
+No new formal batch launched or prepared in this change.
+
+M34 fixed-scene comparison
+Manual entry bash validation/accept_label_negotiation.sh. Uses existing local
+Qwen weights/tokenizer/env, one owned Qwen launch. No simulator, action requests,
+Chroma/MiniLM service, memory writes, downloads, SSH or redeployment.
+Six fixed M24/M31 scenes from M32 committed source: M31 seed14 step24 first,
+then M24 original steps14/15, retry steps15/16 and M31 step23. For each scene send
+M32 id-json control then new label-json once:12 requests total, no resampling.
+Source pinned by SHA256 of UTF8 with checkout newlines normalized to LF; verified
+against the Git blob to support Windows preparation/Linux use. Original per-step
+raw byte hashes remain in the preserved case provenance. Full prepared prompts
+are in frozen-comparison.json with status prepared-not-executed.
+Before weights start, local tokenizer counts all12 complete chat messages and
+requires input+256<=2048; messages hashes/counts checked again in replay config.
+Raw text, API metadata, normalized orders/errors and separate JSON/schema/identity/
+pair-completeness metrics are retained. Six observations per format, no statistical
+or driving safety/effectiveness claim. Report identity success means all returned
+IDs/labels resolve; it does not imply all expected pairs are present.
+Parser rejection is an observed comparison outcome and is NOT retried; later
+fixed cases continue. Transport/incomplete generation failures stop. Manager
+status comparison_completed means collection completed, not all parser checks
+passed. label_all_pairs_passed and per-format summary give actual compliance.
+Existing owned readiness/resource/port/shutdown guards retained; no other user's
+processes are killed or files modified. All new Spark outputs/caches/socket paths
+remain under/home/nclab/Yizhen. Review exports reports/logs only, no caches/models.
+
+Local validation
+84 stdlib tests PASS: label parser/layout/unknown/placeholder/coordinates/HDV/
+wrong pair/duplicate/missing/no-conflict/mapping checks; end-to-end step bridge;
+explicit manager options;12-case replay/persistence/parser-failure continuation/
+transport-failure stopping; existing integer parser/M32/memory/replay/episode/
+batch tests. Python3.8 grammar, Bash syntax, editor diagnostics and diff check
+PASS. No Windows model/simulator/Chroma client loaded. Real Spark Qwen outputs
+remain pending; no claim the label prompt improves compliance yet.
+
+Preservation
+Author's original repository untouched. Existing four user deletions untouched
+and excluded. M31/M33 archives, mutable stores and unfavorable outcomes retained.
+Arrival-flag reversal/road-return issue intentionally not modified or reclassified.

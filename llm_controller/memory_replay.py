@@ -15,6 +15,9 @@ def require(ok, message):
 def load_config(path):
     path = personal_path(path)
     config = json.loads(path.read_text(encoding='utf-8'))
+    if config.get('format') == 'm34-negotiation-comparison-v1':
+        from .label_replay import load_bundle
+        return load_bundle(path,config)
     if config.get('format') == 'm29-exact-frozen-v1':
         from .exact_replay import load_bundle
         return load_bundle(path, config)
@@ -81,6 +84,9 @@ def load_config(path):
 
 
 def validate_result(report):
+    if report.get('replay_kind') == 'm34-negotiation':
+        from .label_replay import validate_result as check
+        return check(report)
     require(report.get('status') == 'memory_responses_validated' and
             report.get('actual_environment_steps') == 0 and report.get('qwen_calls') == 2 and
             len(report.get('calls', [])) == 2 and
@@ -88,6 +94,9 @@ def validate_result(report):
 
 
 def run_replay(bundle, transport, report, persist):
+    if bundle['config'].get('format') == 'm34-negotiation-comparison-v1':
+        from .label_replay import run_comparison
+        return run_comparison(bundle,transport,report,persist)
     require(transport.mode == 'live' and transport.max_tokens == 256, 'Explicit live Qwen transport required')
     report.update(status='running', actual_environment_steps=0, qwen_calls=0, calls=[],
                   memory_mode='frozen-test-retrieval-replay', config_sha256=bundle['config_sha256'],

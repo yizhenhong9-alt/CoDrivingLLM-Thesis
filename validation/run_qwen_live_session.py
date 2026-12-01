@@ -154,7 +154,10 @@ def parent_only_stop(proc, wait_seconds=120):
 
 def traffic_args(folder, parser_mode, seed, *, apply_step=False, project_entry=False,
                  max_steps=1, wall_seconds=1800, memory_replay_config=None,
-                 memory='off', memory_config=None):
+                 memory='off', memory_config=None, negotiation_format='id-json'):
+    if negotiation_format not in ('id-json','label-json') or (negotiation_format == 'label-json' and
+            (not project_entry or parser_mode != 'strict' or memory_replay_config is not None)):
+        raise ValueError('label-json requires strict project entry')
     if memory not in ('off', 'on') or (memory == 'on' and (memory_config is None or parser_mode != 'strict')):
         raise ValueError('Explicit original memory on configuration required')
     if memory == 'off' and memory_config is not None:
@@ -173,6 +176,8 @@ def traffic_args(folder, parser_mode, seed, *, apply_step=False, project_entry=F
                 "--output-dir", str(folder / "traffic")]
         if memory == 'on':
             command += ['--memory', 'on', '--memory-config', str(memory_config)]
+        if negotiation_format == 'label-json':
+            command += ['--negotiation-format','label-json']
         return command
     command = [str(SIMULATION), "-B", str(ROOT / "validation/run_qwen_single_step.py"),
             "--mode", "live", "--parser", parser_mode, "--seed", str(seed),
@@ -242,6 +247,7 @@ def main():
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--parser", choices=("strict", "legacy"), default="strict")
+    parser.add_argument('--negotiation-format',choices=('id-json','label-json'),default='id-json')
     parser.add_argument("--apply-step", action="store_true",
                         help="After all replies pass validation, apply exactly one simulator step")
     parser.add_argument("--project-entry", action="store_true",
@@ -253,6 +259,8 @@ def main():
     parser.add_argument('--memory', choices=('off', 'on'), default='off')
     parser.add_argument('--memory-config', type=Path)
     args = parser.parse_args()
+    if args.negotiation_format == 'label-json' and (not args.project_entry or args.parser != 'strict' or args.memory_replay_config is not None):
+        parser.error('label-json requires strict project entry')
     if args.memory == 'on':
         if args.memory_config is None or args.parser != 'strict' or args.memory_replay_config is not None or args.apply_step:
             parser.error('Original memory on requires config/strict; use zero-step or bounded project entry')
@@ -265,7 +273,7 @@ def main():
         if args.project_entry or args.apply_step or args.parser != 'strict':
             parser.error('Memory replay requires strict parser and zero-step mode')
         from llm_controller.memory_replay import load_config
-        load_config(args.memory_replay_config)
+        replay_bundle = load_config(args.memory_replay_config)
     if args.project_entry and args.apply_step:
         parser.error("--project-entry applies steps; do not combine with --apply-step")
     if args.max_steps < 1 or not math.isfinite(args.wall_seconds) or args.wall_seconds <= 0:
@@ -290,10 +298,14 @@ def main():
                   seed=args.seed, parser_mode=args.parser, model_started=False)
     report["project_entry"] = args.project_entry
     report['memory_mode'] = args.memory
+    if args.negotiation_format != 'id-json':
+        report['negotiation_format'] = args.negotiation_format
     if args.memory == 'on' and not args.project_entry:
         report['scope'] = 'M22 original per-vehicle retrieval and writes; real replies, no env.step'
     if args.memory_replay_config is not None:
         report['scope'] = 'Two frozen real-retrieval action prompts; no simulator or env.step'
+        if replay_bundle['config'].get('format') == 'm34-negotiation-comparison-v1':
+            report['scope'] = 'M34 twelve frozen negotiation requests; no simulator or env.step'
         report['memory_replay_config'] = str(args.memory_replay_config)
     if args.project_entry:
         report["scope"] = "original project entry, bounded episode"
@@ -379,11 +391,12 @@ def main():
             print("Model ready; validating traffic replies; apply-step=" + str(args.apply_step), flush=True)
             command = traffic_args(folder, args.parser, args.seed, apply_step=args.apply_step,
                                    project_entry=args.project_entry, max_steps=args.max_steps,
-                                   wall_seconds=args.wall_seconds, memory_replay_config=args.memory_replay_config)
+                                   wall_seconds=args.wall_seconds, memory_replay_config=args.memory_replay_config,
+                                   negotiation_format=args.negotiation_format)
             if args.memory == 'on':
                 command = traffic_args(folder, args.parser, args.seed, project_entry=args.project_entry,
                     max_steps=args.max_steps, wall_seconds=args.wall_seconds,
-                    memory='on', memory_config=args.memory_config)
+                    memory='on', memory_config=args.memory_config,negotiation_format=args.negotiation_format)
             report["traffic_command"] = command
             with (folder / "traffic-console.txt").open("w", encoding="utf-8") as traffic_console:
                 client = subprocess.Popen(command, cwd=str(ROOT), env=env,
@@ -417,7 +430,12 @@ def main():
                 if client.returncode != 0:
                     raise RuntimeError('Memory replay client failed; retain raw replies')
                 validate_result(traffic)
-                report['status'] = 'responses_validated'
+                if traffic.get('replay_kind') == 'm34-negotiation':
+                    report['status'] = 'comparison_completed'
+                    report['comparison_summary'] = traffic['summary']
+                    report['label_all_pairs_passed'] = traffic['label_all_pairs_passed']
+                else:
+                    report['status'] = 'responses_validated'
             elif args.project_entry:
                 if (client.returncode != 0 or traffic.get("status") not in
                         ("step_limit_reached", "episode_terminal") or
@@ -475,7 +493,7 @@ def main():
         print("Status: " + report["status"])
         print("Result: " + str(output))
     return 0 if report["status"] in ("responses_validated", "single_step_validated",
-                                     "project_episode_terminal", "project_step_limit_reached") else 1
+                                     "project_episode_terminal", "project_step_limit_reached", "comparison_completed") else 1
 
 
 if __name__ == "__main__":

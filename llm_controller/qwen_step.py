@@ -8,7 +8,7 @@ import re
 import time
 from .action_config import actions_for_scene
 from .memory_mode import create_memory
-from .output_schema import OutputValidationError, parse_action, parse_negotiation
+from .output_schema import OutputValidationError, parse_action, parse_negotiation, label_mapping, label_negotiation_checks
 from .vehicle_actions import EpisodeVehicleMap
 
 MODEL = "Qwen/Qwen3-30B-A3B-Instruct-2507-FP8"
@@ -23,6 +23,19 @@ def strict_negotiation_instruction(names, pairs):
             'Cover every listed pair exactly once; do not invent pairs, repeat pairs, '
             'or use vehicle labels. If Pairs is empty, return {"decisions":[]}.\nMapping: ' +
             json.dumps(names) + '\nPairs: ' + json.dumps(pairs))
+
+
+def label_negotiation_instruction():
+    return ('Return only one valid JSON object with this structure:\n'
+            '{"decisions":[\n'
+            '  {"first_vehicle":"<label_of_vehicle_passing_first>",\n'
+            '   "second_vehicle":"<label_of_vehicle_passing_later>"}\n'
+            ']}\n\n'
+            'For each listed conflict, include exactly one decision using the two '
+            'vehicle labels from that conflict. Copy the vehicle type and the number '
+            'after # exactly as shown. Omit the position, speed, and distance. '
+            'Do not combine vehicles from different conflicts.\n'
+            'If no conflicts are listed, return {"decisions":[]}.\n')
 
 
 def _comparison(function):
@@ -47,9 +60,11 @@ def _legacy_orders(agent, raw, vehicles, pairs, names):
 
 def run_step(env, negotiation, action, transport, report, *, parser_mode,
              episode_id, apply_step=False, persist=lambda report: None, step_id=0,
-             memory_prompt=None):
+             memory_prompt=None, negotiation_format='id-json'):
     if parser_mode not in ("legacy", "strict"):
         raise ValueError("Unknown parser mode")
+    if negotiation_format not in ('id-json','label-json') or (negotiation_format == 'label-json' and parser_mode != 'strict'):
+        raise ValueError('Explicit strict label-json or existing id-json negotiation required')
     if apply_step and transport.mode != "live":
         raise ValueError("Fixture responses must not be applied to traffic")
     if memory_prompt is not None:
@@ -135,16 +150,23 @@ def run_step(env, negotiation, action, transport, report, *, parser_mode,
     prompt = ("You are simulating as a traffic police officer overseeing traffic conflicts. "
               "Here are the current conflict scenarios:\n" + text +
               "\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\n")
-    if parser_mode == "strict":
+    labels = label_mapping(names) if negotiation_format == 'label-json' else None
+    if negotiation_format == 'label-json':
+        prompt += label_negotiation_instruction()
+        report['negotiation_format'] = 'label-json'
+    elif parser_mode == "strict":
         prompt += strict_negotiation_instruction(names, pairs)
     else:
         prompt += ('Output Final Answer followed by "decisions": ['
                    '{"first_vehicle": "<vehicle_i>", "second_vehicle": "<vehicle_j>"}]. '
                    'Use the original vehicle labels, with this exact field order and spacing.')
     raw, entry = request("negotiation", prompt, {"pairs": pairs, "names": names})
+    if negotiation_format == 'label-json':
+        entry['negotiation_format'] = 'label-json'
+        entry['label_json_checks'] = label_negotiation_checks(raw,pairs,labels)
     entry["parsers"] = {
         "legacy": _comparison(lambda: _legacy_orders(action, raw, vehicles, pairs, names)),
-        "strict": _comparison(lambda: parse_negotiation(raw, pairs)),
+        "strict": _comparison(lambda: parse_negotiation(raw, pairs, label_to_id=labels)),
     }
     selected = entry["parsers"][parser_mode]
     persist(report)

@@ -1,0 +1,13 @@
+M33-review-4upc40fm reviewed2026-12-01, commit5f376b8.
+Completed20/20,10all_arrived_inferred(50%),8cav_collision(40%),
+2environment_time_limit(10%,seeds7/8).1820steps,9100Qwen calls,7280writes.
+Independently checked1951 exported file hashes; all full episode rolling-write/
+source/candidate/snapshot/token/label gates and raw strict parser replay passed.
+Verified seed boundary snapshots and final batch count/hash.
+Both timeout episodes have allfour vehicles ever marked done, final flags allfalse;
+retain raw timeout classification, do not relabel as successful destination arrival.
+Agents_dones before timeout with no collision reflects current has_arrived, which
+is not a persistent completion latch or a destination-identity check.
+M31 completed seeds0-13:10arrivals/4collisions; same range inM33:9arrivals/
+3collisions/2timeouts. Different prompts/growing corpus/process labels preclude
+pure-memory or prompt-only causal conclusions from these two batches alone.

@@ -123,6 +123,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", choices=("qwen", "legacy"), required=True)
     parser.add_argument("--parser", choices=("strict", "legacy"), default="strict")
+    parser.add_argument('--negotiation-format',choices=('id-json','label-json'),default='id-json')
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--max-steps", type=int, default=1)
     parser.add_argument("--wall-seconds", type=float, default=1800)
@@ -142,6 +143,8 @@ def main(argv=None):
         return legacy_main()
     if args.output_dir is None:
         parser.error("Qwen requires --output-dir under /home/nclab/Yizhen")
+    if args.negotiation_format == 'label-json' and args.parser != 'strict':
+        parser.error('label-json requires strict parser')
     if args.memory == 'on' and (args.memory_config is None or args.parser != 'strict'):
         parser.error('memory on requires explicit --memory-config and strict parser')
     if args.memory == 'off' and args.memory_config is not None:

@@ -87,7 +87,7 @@ class BudgetTransport:
 
 def run_episode(env, negotiation_cls, action_cls, transport, folder, *,
                 parser_mode, episode_id, max_steps, persist_summary, summary,
-                snapshot=state, memory_prompt=None):
+                snapshot=state, memory_prompt=None, negotiation_format='id-json'):
     """Production loop, also exercised using test doubles without GPU/simulator."""
     steps = []
     summary.update(status="running", actual_environment_steps=0, step_files=[])
@@ -101,9 +101,10 @@ def run_episode(env, negotiation_cls, action_cls, transport, folder, *,
         summary["step_files"].append(path.name)
         save(path, step)
         try:
+            options = {'negotiation_format':negotiation_format} if negotiation_format != 'id-json' else {}
             run_step(env, negotiation_cls(env), action_cls(env), transport, step,
                      parser_mode=parser_mode, episode_id=episode_id, step_id=index,
-                     apply_step=True, persist=lambda value: save(path, value), memory_prompt=memory_prompt)
+                     apply_step=True, persist=lambda value: save(path, value), memory_prompt=memory_prompt, **options)
         except BaseException:
             step.update(status="failed", error=traceback.format_exc())
             summary["status"] = "failed"
@@ -193,7 +194,7 @@ def main(args):
         run_episode(env, LlmAgent_negotiation_module, LlmAgent_action_module,
                     transport, folder, parser_mode=args.parser, episode_id=episode,
                     max_steps=args.max_steps, persist_summary=persist, summary=summary,
-                    memory_prompt=memory_session)
+                    memory_prompt=memory_session,negotiation_format=getattr(args,'negotiation_format','id-json'))
     except (Exception, KeyboardInterrupt):
         summary.update(status="failed", error=traceback.format_exc())
         code = 1
