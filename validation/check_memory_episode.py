@@ -37,6 +37,26 @@ class Tests(unittest.TestCase):
                 if kind == 'fixture': steps[0]['mode'] = 'fixture'
                 with self.assertRaises(ValueError): validate_episode(outer, episode, steps)
 
+    def test_empty_negotiation_retains_four_rolling_memory_writes(self):
+        outer,episode,steps=terminal_sample()
+        step=steps[0]
+        step['calls']=step['calls'][1:]
+        for call in step['calls']: call['stage']='action'
+        step['negotiation_format']='label-json'
+        step['negotiation_resolution']=dict(version='M36-empty-conflicts-v1',source='program',
+            sent_to_model=False,reason='no-conflict-pairs',context=dict(pairs=[]),decisions=[])
+        validate_episode(outer,episode,steps)
+        for kind in ('pairs','source','sent','stage'):
+            import copy
+            bad=copy.deepcopy(steps)
+            resolution=bad[0]['negotiation_resolution']
+            if kind=='pairs':resolution['context']['pairs']=[[3,4]]
+            if kind=='source':resolution['source']='model'
+            if kind=='sent':resolution['sent_to_model']=True
+            if kind=='stage':bad[0]['calls'][0]['stage']='negotiation'
+            with self.subTest(kind=kind),self.assertRaises(ValueError):
+                validate_episode(outer,episode,bad)
+
     def test_python38_syntax(self):
         for name in ('accept_memory_episode.py', 'accept_memory_live_step.py', 'check_memory_episode.py'):
             ast.parse((ROOT/'validation'/name).read_text(encoding='utf-8'), feature_version=(3, 8))

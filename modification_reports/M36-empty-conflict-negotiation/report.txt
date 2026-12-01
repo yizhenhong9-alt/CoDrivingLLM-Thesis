@@ -1,0 +1,34 @@
+M36: deterministic empty-conflict negotiation; seed0-only acceptance
+
+M35 diagnosis: archive M35-review-pasryfhq, 59 SHA256 entries verified.
+Seed0 completed steps0..40; step41 was the first empty-pair scene.
+Qwen invented Car/Truck/Motorcycle/Bus/Bicycle/Van labels instead of decisions[].
+Strict rejected Invalid vehicle label format. API stop, 154 input/61 output tokens.
+164 original pre-step memory writes retained; no writes at step41; seeds1..19 not run.
+Qwen exited cleanly. This was not a resource timeout or token truncation.
+
+Implementation:
+Only label-json mode skips negotiation when the detector's actual pair list is empty.
+A separate negotiation_resolution records M36-empty-conflicts-v1, source=program,
+reason=no-conflict-pairs, sent_to_model=false, names/pairs, and decisions[].
+No raw_response, API receipt, or model parser result is fabricated.
+The empty decisions use the same original bridge/action/safety/memory path.
+Nonempty label JSON prompts and strict validation are retained. ID JSON/legacy keep existing behavior.
+Parser statistics count actual requests only; program_empty_decisions is a separate count.
+Episode acceptance supports four action calls on skipped steps and five calls otherwise,
+while retaining all four CAV memory query/write and rolling snapshot checks.
+Label acceptance validates program source/empty pairs/registered names or reparses real raw replies.
+
+Local tests: 90 stdlib/double tests PASS; Python3.8 syntax and Bash syntax PASS.
+Coverage: conflict->empty->conflict restores requests, empty transport never called,
+empty action prompts identical to previous valid empty ID response, statistics exclude
+program decisions, four memory writes still verified, forged receipt rejected,
+label mapping corruption rejected, seed0-only sequence does not advance to seed1.
+No local model, simulator or Chroma execution; real Spark results still required.
+
+Spark manual acceptance: launch_m36_memory_on.sh uses new empty corpus, exact search,
+label-json, seed0 ONLY, 300 guard/7200 wall seconds; natural terminal required.
+Output M36-intersection-memory-on-seed0-* and M36-review-*.tar.gz.
+It never imports M35's 164 records, resumes/retries a failure, or launches later seeds.
+Original source copy, arrival rule, safety formula/threshold/priority/signed distance/speed untouched.
+All new Spark files under /home/nclab/Yizhen; no other users' processes changed.

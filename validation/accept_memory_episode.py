@@ -38,11 +38,24 @@ def validate_episode(outer, episode, steps, *, expected_seed=0, initial_records=
                 step['actual_environment_steps'] == index+1 and step['mode'] == 'live' and
                 step['done'] is (terminal and index == len(steps)-1), 'Step sequence/terminal mismatch')
         queries, events, calls = step['memory_queries'], step['memory_updates'], step['calls']
-        require(len(queries) == len(events) == 4 and len(calls) == 5, 'Expected four CAVs and five calls')
+        skipped = 'negotiation_resolution' in step
+        if skipped:
+            resolution = step['negotiation_resolution']
+            require(step.get('negotiation_format') == 'label-json' and
+                    resolution.get('version') == 'M36-empty-conflicts-v1' and
+                    resolution.get('source') == 'program' and resolution.get('sent_to_model') is False and
+                    resolution.get('reason') == 'no-conflict-pairs' and
+                    resolution.get('context', {}).get('pairs') == [] and resolution.get('decisions') == [],
+                    'Invalid deterministic empty negotiation receipt')
+        require(len(queries) == len(events) == 4 and len(calls) == (4 if skipped else 5),
+                'Expected four CAV action calls and optional negotiation')
+        action_calls = calls if skipped else calls[1:]
+        require(all(c.get('stage') == 'action' for c in action_calls) if skipped else True,
+                'Skipped negotiation must contain only action requests')
         for call in calls:
             require(call['sent_to_model'] is True and call['parsers']['strict']['status'] == 'parsed' and
                     call['token_budget']['input_tokens']+256 <= 2048, 'Live reply/parser/budget mismatch')
-        for query, event, call in zip(queries, events, calls[1:]):
+        for query, event, call in zip(queries, events, action_calls):
             count = len(known)
             require(query['corpus_count'] == event['count_before'] == count and
                     event['count_after'] == count+1 and event['status'] == 'verified' and

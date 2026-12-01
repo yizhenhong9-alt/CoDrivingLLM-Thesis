@@ -160,18 +160,27 @@ def run_step(env, negotiation, action, transport, report, *, parser_mode,
         prompt += ('Output Final Answer followed by "decisions": ['
                    '{"first_vehicle": "<vehicle_i>", "second_vehicle": "<vehicle_j>"}]. '
                    'Use the original vehicle labels, with this exact field order and spacing.')
-    raw, entry = request("negotiation", prompt, {"pairs": pairs, "names": names})
-    if negotiation_format == 'label-json':
-        entry['negotiation_format'] = 'label-json'
-        entry['label_json_checks'] = label_negotiation_checks(raw,pairs,labels)
-    entry["parsers"] = {
-        "legacy": _comparison(lambda: _legacy_orders(action, raw, vehicles, pairs, names)),
-        "strict": _comparison(lambda: parse_negotiation(raw, pairs, label_to_id=labels)),
-    }
-    selected = entry["parsers"][parser_mode]
-    persist(report)
-    if selected["status"] != "parsed":
-        raise OutputValidationError("Negotiation rejected: " + selected["error"])
+    if negotiation_format == 'label-json' and not pairs:
+        # No model answer exists here: retain a separate deterministic receipt.
+        report['negotiation_resolution'] = dict(
+            version='M36-empty-conflicts-v1', source='program',
+            reason='no-conflict-pairs', sent_to_model=False,
+            context=dict(pairs=pairs, names=names), decisions=[])
+        selected = dict(status='parsed', value=[])
+        persist(report)
+    else:
+        raw, entry = request("negotiation", prompt, {"pairs": pairs, "names": names})
+        if negotiation_format == 'label-json':
+            entry['negotiation_format'] = 'label-json'
+            entry['label_json_checks'] = label_negotiation_checks(raw,pairs,labels)
+        entry["parsers"] = {
+            "legacy": _comparison(lambda: _legacy_orders(action, raw, vehicles, pairs, names)),
+            "strict": _comparison(lambda: parse_negotiation(raw, pairs, label_to_id=labels)),
+        }
+        selected = entry["parsers"][parser_mode]
+        persist(report)
+        if selected["status"] != "parsed":
+            raise OutputValidationError("Negotiation rejected: " + selected["error"])
     # Keep the original helper's label/regex input, without changing its policy.
     bridge = json.dumps({"decisions": [
         {"first_vehicle": names[d["first_vehicle"]], "second_vehicle": names[d["second_vehicle"]]}

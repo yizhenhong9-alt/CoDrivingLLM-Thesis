@@ -55,6 +55,9 @@ def parser_counts(steps, selected="strict"):
                              strict_success_rate=parsed/len(received) if received else None,
                              selected_parser=selected, selected_parsed=selected_parsed,
                              selected_success_rate=selected_parsed/len(received) if received else None)
+    result['negotiation']['program_empty_decisions'] = sum(
+        s.get('negotiation_resolution', {}).get('version') == 'M36-empty-conflicts-v1'
+        for s in steps)
     return result
 
 

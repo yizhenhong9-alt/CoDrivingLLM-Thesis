@@ -36,6 +36,26 @@ class Tests(unittest.TestCase):
             with self.subTest(kind=kind),self.assertRaises(ValueError):
                 validate_label_episode(outer,ep,[bad])
 
+    def test_seed0_only_scope_and_program_receipt(self):
+        seen=[]
+        def run(seed,*args):
+            seen.append(seed)
+            return dict(final_count=1,final_snapshot_sha256='one',steps=1,outcome='cav_collision'),{'one':{}}
+        execute_seeds(dict(experiment='M36',seeds=[0],episodes=[]),{},'empty',run,lambda:None)
+        self.assertEqual(seen,[0])
+        names={i:'MDPVehicle #'+str(100+i) for i in range(4)}
+        step=dict(negotiation_format='label-json',vehicle_label_version='M25-modulo1000-unique',
+            vehicle_identifiers=[dict(simulation_id=i,legacy_label=n) for i,n in names.items()],
+            submitted_vehicle_actions=[dict(vehicle_id=i) for i in names],
+            calls=[dict(stage='action') for i in names],
+            negotiation_resolution=dict(version='M36-empty-conflicts-v1',source='program',
+                sent_to_model=False,reason='no-conflict-pairs',decisions=[],context=dict(names=names,pairs=[])))
+        outer=dict(negotiation_format='label-json');ep=dict(settings=dict(negotiation_format='label-json'))
+        validate_label_episode(outer,ep,[step])
+        step['negotiation_resolution']['context']['names'][0]='MDPVehicle #999'
+        with self.assertRaisesRegex(ValueError,'mapping'):
+            validate_label_episode(outer,ep,[step])
+
     def test_seed0_gate_stops_before_seed1(self):
         seen=[]
         def run(seed,*args):

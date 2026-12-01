@@ -121,6 +121,57 @@ class LabelFlowTests(FlowTests):
         self.assertIn(label_negotiation_instruction(),prompt)
         self.assertEqual(self.steps,[])
 
+    def test_empty_label_skips_model_and_preserves_empty_id_action_prompts(self):
+        self.negotiation.detect_conflicts=lambda env: {v:{} for v in self.cars}
+        self.run_flow(FixtureReplies('strict'))
+        prior=[c['messages'] for c in self.report['calls'][1:]]
+        self.assertEqual(self.report['calls'][0]['stage'],'negotiation')
+        self.setUp()
+        self.negotiation.detect_conflicts=lambda env: {v:{} for v in self.cars}
+        transport=FixtureReplies('strict')
+        normal=transport.complete
+        def complete(messages,stage,context):
+            if stage=='negotiation':
+                self.fail('M35 failing empty request must not reach transport')
+            return normal(messages,stage,context)
+        transport.complete=complete
+        run_step(self.env,self.negotiation,self.action,transport,self.report,
+            parser_mode='strict',episode_id='offline-test',negotiation_format='label-json')
+        self.assertEqual(prior,[c['messages'] for c in self.report['calls']])
+        self.assertEqual(self.report['negotiation_resolution']['context']['pairs'],[])
+
+    def test_conflict_empty_conflict_transition_and_statistics(self):
+        from llm_controller.qwen_episode import parser_counts
+        transport=self.transport()
+        normal=transport.complete
+        seen=[]
+        def complete(messages,stage,context):
+            seen.append(stage)
+            if stage=='negotiation':
+                self.assertTrue(context['pairs'], 'Empty scene must never reach model')
+            return normal(messages,stage,context)
+        transport.complete=complete
+        detect=self.negotiation.detect_conflicts
+        reports=[]
+        for empty in (False,True,False):
+            self.negotiation.detect_conflicts=(lambda env: {v:{} for v in self.cars}) if empty else detect
+            report={}
+            run_step(self.env,self.negotiation,self.action,transport,report,
+                parser_mode='strict',episode_id='offline-test',negotiation_format='label-json')
+            reports.append(report)
+        self.assertEqual(seen.count('negotiation'),2)
+        self.assertEqual(seen.count('action'),6)
+        empty=reports[1]
+        self.assertEqual(empty['negotiation_resolution']['decisions'],[])
+        self.assertFalse(empty['negotiation_resolution']['sent_to_model'])
+        self.assertTrue(all(c['stage']=='action' for c in empty['calls']))
+        self.assertNotIn('raw_response',empty['negotiation_resolution'])
+        counts=parser_counts(reports)
+        self.assertEqual(counts['negotiation']['attempted'],2)
+        self.assertEqual(counts['negotiation']['program_empty_decisions'],1)
+        self.assertEqual(counts['negotiation']['strict_parsed'],2)
+        self.assertEqual(self.steps,[])
+
     def test_bad_label_stops_before_actions(self):
         with self.assertRaisesRegex(OutputValidationError,'Unknown vehicle label'):
             run_step(self.env,self.negotiation,self.action,self.transport(True),self.report,

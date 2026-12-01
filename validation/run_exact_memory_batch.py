@@ -32,6 +32,18 @@ def validate_label_episode(outer, episode, steps):
             'M35 requires explicit label-json in manager and episode')
     for step in steps:
         validate_labels(step)
+        resolution = step.get('negotiation_resolution')
+        if resolution is not None:
+            require(resolution.get('version') == 'M36-empty-conflicts-v1' and
+                    resolution.get('source') == 'program' and resolution.get('sent_to_model') is False and
+                    resolution.get('reason') == 'no-conflict-pairs' and
+                    resolution.get('decisions') == [] and resolution.get('context', {}).get('pairs') == [] and
+                    step.get('negotiation_format') == 'label-json' and
+                    all(c['stage'] == 'action' for c in step['calls']), 'Invalid program empty decision')
+            names = {str(r['simulation_id']):r['legacy_label'] for r in step['vehicle_identifiers']}
+            require({str(k):v for k,v in resolution['context']['names'].items()} == names,
+                    'Program empty mapping differs from registered vehicles')
+            continue
         call = step['calls'][0]
         require(step.get('negotiation_format') == call.get('negotiation_format') == 'label-json' and
                 call['stage'] == 'negotiation', 'M35 negotiation format mismatch')
@@ -58,7 +70,7 @@ def outcome(episode,steps):
 
 def execute_seeds(report,known,previous,run_one,save):
     require(not known and not report['episodes'],'New empty sequence only; no resume or retained pilot')
-    for seed in range(20):
+    for seed in report.get('seeds', list(range(20))):
         row = dict(seed=seed,status='running',initial_count=len(known),initial_snapshot_sha256=previous)
         report['episodes'].append(row)
         save()
@@ -75,7 +87,7 @@ def execute_seeds(report,known,previous,run_one,save):
 
 
 def main(experiment='M31'):
-    require(experiment in ('M31','M33','M35'),'Unknown experiment version')
+    require(experiment in ('M31','M33','M35','M36'),'Unknown experiment version')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-dir',type=Path,required=True)
     args = parser.parse_args()
@@ -100,12 +112,17 @@ def main(experiment='M31'):
         report.update(negotiation_prompt='M32-no-fixed-numeric-example',
             distance_summary='M32-other-vehicle-distance-field-fix',
             fixed_case_live_replay='not-run-user-selected-fresh-seed0-batch')
-    if experiment == 'M35':
+    if experiment in ('M35','M36'):
         report.update(negotiation_format='label-json', negotiation_prompt='M34-label-json',
             distance_summary='M32-other-vehicle-distance-field-fix',
             arrival_policy='unchanged-current-state-all-controlled-vehicles',
             seed0_gate='full natural-terminal episode and memory/label/shutdown verification before seed1',
             fixed_case_live_replay='M34-reviewed-6-scenes-12-calls-all-pairs-passed')
+    if experiment == 'M36':
+        report['empty_conflict_policy'] = 'M36-program-empty-no-negotiation-call'
+        report['seeds'] = [0]
+        report['scope'] = 'seed0-only-acceptance-no-later-seeds'
+        report['seed0_gate'] = 'full episode and receipts; stop after seed0 even when verified'
     save = lambda: (run/'batch-result.json').write_text(canonical(report)+'\n',encoding='utf-8')
     save()
     database,spec = run/'experiment-chroma',manifest(QUERY_SCHEMA)
@@ -126,7 +143,7 @@ def main(experiment='M31'):
                     str(ROOT/'validation/run_qwen_live_session.py'),'--output-dir',str(phase/'live'),
                     '--project-entry','--seed',str(seed),'--max-steps',str(MAX_STEPS),
                     '--wall-seconds',str(WALL_SECONDS),'--memory','on','--memory-config',str(cfg)]
-                if experiment == 'M35':
+                if experiment in ('M35','M36'):
                     command.extend(['--negotiation-format','label-json'])
                 with (phase/'console.txt').open('x',encoding='utf-8') as output:
                     code = subprocess.run(command,cwd=str(ROOT),stdout=output,stderr=subprocess.STDOUT).returncode
@@ -146,7 +163,7 @@ def main(experiment='M31'):
                 require(ep['memory_session']['initial_snapshot_sha256'] == previous,'Seed boundary snapshot mismatch')
                 steps = [json.loads(personal_path(path.parent/name).read_text()) for name in ep['step_files']]
                 validate_episode(outer,ep,steps,expected_seed=seed,initial_records=records,test_only=False)
-                if experiment == 'M35':
+                if experiment in ('M35','M36'):
                     validate_label_episode(outer,ep,steps)
                 for step in steps:
                     validate_labels(step)
@@ -161,7 +178,7 @@ def main(experiment='M31'):
             previous = execute_seeds(report,known,initial['snapshot_sha256'],run_one,save)
         report.update(status='completed',final_count=len(known),final_snapshot_sha256=previous)
         save()
-        print(experiment+' seeds0-19 completed; retain full corpus and evidence',flush=True)
+        print(experiment+' requested seeds completed; retain full corpus and evidence',flush=True)
     except BaseException as error:
         report.update(status='stopped_requires_review',error_type=type(error).__name__,error=str(error),
                       last_verified_count=len(known))
