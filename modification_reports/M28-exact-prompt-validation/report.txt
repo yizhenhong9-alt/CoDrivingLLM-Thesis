@@ -1,0 +1,51 @@
+M28 — exact service and frozen prompt acceptance
+Date: 2026-12-01
+
+Purpose
+Follow M27's confirmed candidate omission with a bounded integration gate. The
+owned memory service can explicitly select exact search and verifies a separate
+mode receipt before exposing the service to its caller. The default remains HNSW.
+Publish search-mode.json before ready.json to avoid a readiness race.
+
+Frozen evidence
+frozen-preview.json contains the complete historical and replacement action
+prompts, recovered base, both candidate sets, original reply and SHA256 receipts.
+Source: M25 seed1 step0 CAV3; only the historical seed0 396-record corpus is used.
+The HNSW replay produces exactly the recorded final prompt, despite equivalent
+empty-summary candidate ID ties. Original reply: FASTER; input tokens: 981.
+HNSW experiences: two [3] actions, both recommended to FASTER.
+Exact experiences: [4] and [1], both with the original pre-step heuristic comment
+"might not safe, you should be careful and check". This is not measured safety.
+All other prompt text and memory serialization remain byte-identical.
+The exact prompt has no new Qwen reply. Local preview does not count tokens.
+
+Spark manual acceptance
+Run bash validation/accept_exact_prompt.sh after pulling qwen-local.
+This starts one CPU MiniLM + local Qwen tokenizer service, with exact search,
+on a private copy of the 396-record database. It loads no Qwen weights, runs no
+simulation and adds no memory. Original database physical hashes are checked
+against M27 and again after shutdown. Existing writer lock is rejected, not removed.
+Step and M27 diagnosis bytes are pinned by validation/m28-source-contract.json.
+The acceptance checks live exact IDs/text/metadata/scores, complete chat-template
+token counts, historical 981-token equality, both full memory entries fitting
+within 2048 including 256 output tokens, and unchanged corpus snapshot/status.
+It deliberately fails rather than silently dropping an entry or accepting drift.
+Only the newly spawned child is signalled on exit; occupied ports are not cleared.
+All new Spark files/caches stay under /home/nclab/Yizhen. Review archive excludes
+database/model/cache files and contains prompts, receipts and owned service logs.
+
+Local validation
+67 existing/new tests passed with one real Spark Chroma test skipped. After
+adding three service-to-prompt regression tests, all 12 M28 tests passed.
+Python 3.8 grammar passed for all five touched/new Python modules.
+Git Bash shell syntax check passed. Editor diagnostics found no Python errors.
+No Windows models or real Chroma clients were loaded.
+
+Limitations / next gate
+Spark acceptance has not yet run. Do not switch formal batches to exact before
+reviewing its archive. This repair changes retrieved prompt content and cannot
+establish traffic improvement or pure memory causality against old-label off runs.
+Memory schema, negotiation wording, thresholds, safety logic and action mapping
+are unchanged. Duplicate/empty summaries and heuristic quality remain later work.
+M25 seed18/19 and formal experiments remain paused; no recovery or retry launched.
+Four preexisting deleted files are excluded from this change.

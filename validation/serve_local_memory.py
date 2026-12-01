@@ -186,13 +186,14 @@ def main():
                                   search_mode=args.search_mode)
         counter = load_qwen_counter() if args.qwen_tokenizer else None
         server.RequestHandlerClass = make_handler(expected, LocalMemory(store, encoder), counter)
+        # Preserve the existing ready.json contract for default callers.
+        # Publish selection before ready so exact callers can verify the handshake.
+        (run/'search-mode.json').write_text(canonical(dict(search_mode=args.search_mode,
+            tie_break='score-desc-id-asc', exact_matrix_cache=False))+'\n', encoding='utf-8')
         (run/'ready.json').write_text(canonical(dict(manifest=expected, port=args.port,
                                                     writable=store.writable))+'\n', encoding='utf-8')
         print('M20-R7 memory ready: 127.0.0.1:{}'.format(args.port), flush=True)
         print('Candidate search mode: '+args.search_mode, flush=True)
-        # Preserve the existing ready.json contract for default callers.
-        (run/'search-mode.json').write_text(canonical(dict(search_mode=args.search_mode,
-            tie_break='score-desc-id-asc', exact_matrix_cache=False))+'\n', encoding='utf-8')
         server.serve_forever()
     except KeyboardInterrupt:
         pass

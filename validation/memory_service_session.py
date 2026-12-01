@@ -26,7 +26,10 @@ def offline_env(folder):
 
 
 @contextmanager
-def memory_service(folder, database, expected, port, create=False, qwen_tokenizer=False, writable=False):
+def memory_service(folder, database, expected, port, create=False, qwen_tokenizer=False, writable=False,
+                   search_mode='hnsw'):
+    if search_mode not in ('hnsw', 'exact'):
+        raise ValueError('Unknown memory search mode')
     folder = personal_path(folder)
     folder.mkdir()
     command = ['/home/nclab/Yizhen/envs/memory-chroma0415-py312/bin/python',
@@ -39,6 +42,8 @@ def memory_service(folder, database, expected, port, create=False, qwen_tokenize
         command.append('--writable')
     if qwen_tokenizer:
         command.append('--qwen-tokenizer')
+    if search_mode == 'exact':
+        command += ['--search-mode', 'exact']
     with (folder/'service-console.txt').open('x', encoding='utf-8') as output:
         process = subprocess.Popen(command, env=offline_env(folder), stdout=output, stderr=subprocess.STDOUT)
         try:
@@ -52,6 +57,10 @@ def memory_service(folder, database, expected, port, create=False, qwen_tokenize
             ready = json.loads((folder/'ready.json').read_text())
             if ready != dict(manifest=expected, port=port, writable=create or writable):
                 raise ValueError('Owned memory ready identity mismatch')
+            if search_mode == 'exact':
+                selected = json.loads((folder/'search-mode.json').read_text())
+                if selected.get('search_mode') != 'exact' or selected.get('exact_matrix_cache') is not False:
+                    raise ValueError('Owned memory search mode mismatch')
             yield
         finally:
             if process.poll() is None:
