@@ -14,6 +14,17 @@ from .vehicle_actions import EpisodeVehicleMap
 MODEL = "Qwen/Qwen3-30B-A3B-Instruct-2507-FP8"
 
 
+def strict_negotiation_instruction(names, pairs):
+    return ('Return only a JSON object with exactly one key, "decisions", whose value is an array. '
+            'Each array item must contain exactly "first_vehicle" and "second_vehicle", '
+            'both integer simulation IDs from Mapping. For every pair listed in Pairs, '
+            'include exactly one item using those two IDs, in the chosen passing order: '
+            'first_vehicle passes first and second_vehicle passes later. '
+            'Cover every listed pair exactly once; do not invent pairs, repeat pairs, '
+            'or use vehicle labels. If Pairs is empty, return {"decisions":[]}.\nMapping: ' +
+            json.dumps(names) + '\nPairs: ' + json.dumps(pairs))
+
+
 def _comparison(function):
     try:
         return {"status": "parsed", "value": function()}
@@ -125,10 +136,7 @@ def run_step(env, negotiation, action, transport, report, *, parser_mode,
               "Here are the current conflict scenarios:\n" + text +
               "\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\n")
     if parser_mode == "strict":
-        prompt += ("Return only JSON: {\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}. "
-                   "Use integer simulation IDs from the mapping, one order per listed pair; "
-                   "no conflicts means an empty decisions list.\nMapping: " + json.dumps(names) +
-                   "\nPairs: " + json.dumps(pairs))
+        prompt += strict_negotiation_instruction(names, pairs)
     else:
         prompt += ('Output Final Answer followed by "decisions": ['
                    '{"first_vehicle": "<vehicle_i>", "second_vehicle": "<vehicle_j>"}]. '

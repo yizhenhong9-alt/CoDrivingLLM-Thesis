@@ -1,0 +1,56 @@
+M32 negotiation instruction and other-vehicle distance field repair
+Date:2026-12-01
+
+Authorized changes
+1. qwen_step.strict_negotiation_instruction removes the fixed3/4 JSON example.
+   Describe unchanged JSON keys and integer-ID values in words. Require exactly
+   one order per supplied pair, same two IDs, chosen first/second orientation,
+   no invented/duplicate pairs or labels; empty Pairs returns decisions[].
+   Scenario text, Mapping and Pairs are preserved; legacy instruction unchanged.
+   strict parser itself is unchanged; reversed pairs remain valid, missing,
+   duplicate and unknown pairs still reject. No fallback, retry or forced action.
+   This DOES change negotiation prompt text/tokens and may affect all subsequent
+   decisions/trajectories/memory. It is a new experimental version.
+2. prompt_llm.check_safety_with_conflict_vehicles: when ego=vehicle_i, assign
+   distance to conflict (others) from vehicle_j instead of vehicle_i. Ego=j
+   branch already uses i correctly. This fixes a summary field's identity,
+   not the conflict detector's distance calculation or signed-distance formula.
+   TTCP calculations already read i/j distances independently before this
+   assignment. No TTCP formula, threshold, priority or speed changes.
+
+Impact trace
+Current llm_controller Python sources only assign this other-distance field in
+those two branches; they do not read it to select TTCP danger or serialize the
+current summary. format_training_info uses delta ttcp and delta speed for its
+final conflict summary. Therefore this field correction is not a diagnosis or
+repair of M31 negotiation failure. Local old/new helper comparisons show equal
+safety text, TTCP/speed summaries, generated prompt text and comment outputs,
+except the intended other-distance field when ego=i. This does not claim the
+whole release is prompt-neutral: negotiation instruction intentionally changes.
+
+Frozen cases
+frozen-negotiation-cases.json preserves six actual M24/M31 negotiation cases:
+M24 first seed3 steps14/15; retry steps15/16; M31 seed14 steps23/24.
+Each contains relative archive source, source-byte SHA256, full old/new prompt,
+unchanged context, recorded raw reply/parsers. new_response is null: NO new
+Qwen replay has been executed or claimed. New prompt differs only in output
+instruction; scenario/Mapping/Pairs preserved. Real inference remains a future
+manual Spark validation gate, before any new formal traffic batch.
+
+Validation
+58 stdlib tests PASS: M32 actual-helper AST regression, parser, step orchestration,
+original memory/retrieval, live/terminal episode and exact batch tests.
+Distance tests cover both ego roles and several unequal distances using actual
+cal_ttcp/helper bodies with stdlib sqrt and simple vehicle doubles, no model,
+numpy, gym or real Chroma load. Empty conflicts unchanged. Prompt tests assert
+no fixed numbers in instruction, preserved mappings/pairs and strict rejection
+of bad example/missing/duplicate answers. Python3.8 grammar and editor diagnostics
+PASS. Existing four deleted files remain untouched and excluded from commit.
+
+Experiment handling
+M31 originals including4680-record partial corpus are preserved. No restore,
+deletion, seed14 retry or new formal batch launched. Do not append modified
+seed14 to old seeds0-13 as one unchanged-version formal experiment. If adopted
+after fixed-case validation, a formal version should restart seed0 from empty.
+All Spark operations remain user-manual; all new Spark paths under personal
+/home/nclab/Yizhen. Author's original repository was not modified.

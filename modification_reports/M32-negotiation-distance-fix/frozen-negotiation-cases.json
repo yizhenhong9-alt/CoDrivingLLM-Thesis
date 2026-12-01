@@ -1,0 +1,269 @@
+[
+  {
+    "source": "M24-review-srbknpjg/seed-03/live/20261126T212006Z-01ca9268/traffic/20261126T212213Z-54b3c45d/step-0014.json",
+    "source_sha256": "2d992b27361b9357cba4d3c6ecd958a1121a1aba28bb7913bec4c4f663c3e84a",
+    "seed": 3,
+    "step_id": 14,
+    "context": {
+      "pairs": [
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ],
+      "names": {
+        "0": "IDMVehicle #0",
+        "1": "IDMVehicle #1",
+        "2": "MDPVehicle #2",
+        "3": "MDPVehicle #3",
+        "4": "MDPVehicle #4",
+        "5": "MDPVehicle #5"
+      }
+    },
+    "old_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #3: [-39.56788812   2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 36.51783807329704 meters, - Vehicle j: MDPVehicle #2: [ 2.         42.67165615], Vehicle j Speed: 0.07202432489957486 m/s, Vehicle j distance to conflict point: 39.77423966056412 meters\n- Vehicle i: MDPVehicle #4: [ -2.        -32.8684553], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 34.80142861346216 meters, - Vehicle j: MDPVehicle #3: [-39.56788812   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 45.39271294817191 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only JSON: {\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}. Use integer simulation IDs from the mapping, one order per listed pair; no conflicts means an empty decisions list.\nMapping: {\"0\": \"IDMVehicle #0\", \"1\": \"IDMVehicle #1\", \"2\": \"MDPVehicle #2\", \"3\": \"MDPVehicle #3\", \"4\": \"MDPVehicle #4\", \"5\": \"MDPVehicle #5\"}\nPairs: [[3, 2], [4, 3]]",
+    "old_response": "{\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":2},{\"first_vehicle\":4,\"second_vehicle\":3}]}",
+    "old_parsers": {
+      "legacy": {
+        "status": "rejected",
+        "error": "Missing conflict decisions"
+      },
+      "strict": {
+        "status": "parsed",
+        "value": [
+          {
+            "first_vehicle": 3,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 3
+          }
+        ]
+      }
+    },
+    "new_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #3: [-39.56788812   2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 36.51783807329704 meters, - Vehicle j: MDPVehicle #2: [ 2.         42.67165615], Vehicle j Speed: 0.07202432489957486 m/s, Vehicle j distance to conflict point: 39.77423966056412 meters\n- Vehicle i: MDPVehicle #4: [ -2.        -32.8684553], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 34.80142861346216 meters, - Vehicle j: MDPVehicle #3: [-39.56788812   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 45.39271294817191 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only a JSON object with exactly one key, \"decisions\", whose value is an array. Each array item must contain exactly \"first_vehicle\" and \"second_vehicle\", both integer simulation IDs from Mapping. For every pair listed in Pairs, include exactly one item using those two IDs, in the chosen passing order: first_vehicle passes first and second_vehicle passes later. Cover every listed pair exactly once; do not invent pairs, repeat pairs, or use vehicle labels. If Pairs is empty, return {\"decisions\":[]}.\nMapping: {\"0\": \"IDMVehicle #0\", \"1\": \"IDMVehicle #1\", \"2\": \"MDPVehicle #2\", \"3\": \"MDPVehicle #3\", \"4\": \"MDPVehicle #4\", \"5\": \"MDPVehicle #5\"}\nPairs: [[3, 2], [4, 3]]",
+    "new_response": null
+  },
+  {
+    "source": "M24-review-srbknpjg/seed-03/live/20261126T212006Z-01ca9268/traffic/20261126T212213Z-54b3c45d/step-0015.json",
+    "source_sha256": "0f6713029e28337ce1bf2dcb2e90b1fc1a256f0777590daa6558b58a04351938",
+    "seed": 3,
+    "step_id": 15,
+    "context": {
+      "pairs": [
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ],
+      "names": {
+        "0": "IDMVehicle #0",
+        "1": "IDMVehicle #1",
+        "2": "MDPVehicle #2",
+        "3": "MDPVehicle #3",
+        "4": "MDPVehicle #4",
+        "5": "MDPVehicle #5"
+      }
+    },
+    "old_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #3: [-38.46089224   2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 35.410842188523375 meters, - Vehicle j: MDPVehicle #2: [ 2.         42.65879255], Vehicle j Speed: 0.050584985389001816 m/s, Vehicle j distance to conflict point: 39.76140703816749 meters\n- Vehicle i: MDPVehicle #4: [ -2.         -31.76145941], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 33.725049906000464 meters, - Vehicle j: MDPVehicle #3: [-38.46089224   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 44.285717063398245 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only JSON: {\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}. Use integer simulation IDs from the mapping, one order per listed pair; no conflicts means an empty decisions list.\nMapping: {\"0\": \"IDMVehicle #0\", \"1\": \"IDMVehicle #1\", \"2\": \"MDPVehicle #2\", \"3\": \"MDPVehicle #3\", \"4\": \"MDPVehicle #4\", \"5\": \"MDPVehicle #5\"}\nPairs: [[3, 2], [4, 3]]",
+    "old_response": "{\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}",
+    "old_parsers": {
+      "legacy": {
+        "status": "rejected",
+        "error": "Missing conflict decisions"
+      },
+      "strict": {
+        "status": "rejected",
+        "error": "Missing conflict decisions"
+      }
+    },
+    "new_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #3: [-38.46089224   2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 35.410842188523375 meters, - Vehicle j: MDPVehicle #2: [ 2.         42.65879255], Vehicle j Speed: 0.050584985389001816 m/s, Vehicle j distance to conflict point: 39.76140703816749 meters\n- Vehicle i: MDPVehicle #4: [ -2.         -31.76145941], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 33.725049906000464 meters, - Vehicle j: MDPVehicle #3: [-38.46089224   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 44.285717063398245 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only a JSON object with exactly one key, \"decisions\", whose value is an array. Each array item must contain exactly \"first_vehicle\" and \"second_vehicle\", both integer simulation IDs from Mapping. For every pair listed in Pairs, include exactly one item using those two IDs, in the chosen passing order: first_vehicle passes first and second_vehicle passes later. Cover every listed pair exactly once; do not invent pairs, repeat pairs, or use vehicle labels. If Pairs is empty, return {\"decisions\":[]}.\nMapping: {\"0\": \"IDMVehicle #0\", \"1\": \"IDMVehicle #1\", \"2\": \"MDPVehicle #2\", \"3\": \"MDPVehicle #3\", \"4\": \"MDPVehicle #4\", \"5\": \"MDPVehicle #5\"}\nPairs: [[3, 2], [4, 3]]",
+    "new_response": null
+  },
+  {
+    "source": "M24-review-4n5ban44/seed-03/live/20261127T031114Z-a5bd4cb7/traffic/20261127T031322Z-c8bacd9c/step-0015.json",
+    "source_sha256": "0b54696adb50ea20c04b7367d6168952b13f234fc28f29878351319f824cf460",
+    "seed": 3,
+    "step_id": 15,
+    "context": {
+      "pairs": [
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ],
+      "names": {
+        "0": "IDMVehicle #0",
+        "1": "IDMVehicle #1",
+        "2": "MDPVehicle #2",
+        "3": "MDPVehicle #3",
+        "4": "MDPVehicle #4",
+        "5": "MDPVehicle #5"
+      }
+    },
+    "old_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #3: [-38.46089224   2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 35.410842188523375 meters, - Vehicle j: MDPVehicle #2: [ 2.         40.47597995], Vehicle j Speed: 0.1025502594761525 m/s, Vehicle j distance to conflict point: 37.58415837960155 meters\n- Vehicle i: MDPVehicle #4: [ -2.         -31.76145941], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 33.725049906000464 meters, - Vehicle j: MDPVehicle #3: [-38.46089224   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 44.285717063398245 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only JSON: {\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}. Use integer simulation IDs from the mapping, one order per listed pair; no conflicts means an empty decisions list.\nMapping: {\"0\": \"IDMVehicle #0\", \"1\": \"IDMVehicle #1\", \"2\": \"MDPVehicle #2\", \"3\": \"MDPVehicle #3\", \"4\": \"MDPVehicle #4\", \"5\": \"MDPVehicle #5\"}\nPairs: [[3, 2], [4, 3]]",
+    "old_response": "{\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":2},{\"first_vehicle\":4,\"second_vehicle\":3}]}",
+    "old_parsers": {
+      "legacy": {
+        "status": "rejected",
+        "error": "Missing conflict decisions"
+      },
+      "strict": {
+        "status": "parsed",
+        "value": [
+          {
+            "first_vehicle": 3,
+            "second_vehicle": 2
+          },
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 3
+          }
+        ]
+      }
+    },
+    "new_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #3: [-38.46089224   2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 35.410842188523375 meters, - Vehicle j: MDPVehicle #2: [ 2.         40.47597995], Vehicle j Speed: 0.1025502594761525 m/s, Vehicle j distance to conflict point: 37.58415837960155 meters\n- Vehicle i: MDPVehicle #4: [ -2.         -31.76145941], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 33.725049906000464 meters, - Vehicle j: MDPVehicle #3: [-38.46089224   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 44.285717063398245 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only a JSON object with exactly one key, \"decisions\", whose value is an array. Each array item must contain exactly \"first_vehicle\" and \"second_vehicle\", both integer simulation IDs from Mapping. For every pair listed in Pairs, include exactly one item using those two IDs, in the chosen passing order: first_vehicle passes first and second_vehicle passes later. Cover every listed pair exactly once; do not invent pairs, repeat pairs, or use vehicle labels. If Pairs is empty, return {\"decisions\":[]}.\nMapping: {\"0\": \"IDMVehicle #0\", \"1\": \"IDMVehicle #1\", \"2\": \"MDPVehicle #2\", \"3\": \"MDPVehicle #3\", \"4\": \"MDPVehicle #4\", \"5\": \"MDPVehicle #5\"}\nPairs: [[3, 2], [4, 3]]",
+    "new_response": null
+  },
+  {
+    "source": "M24-review-4n5ban44/seed-03/live/20261127T031114Z-a5bd4cb7/traffic/20261127T031322Z-c8bacd9c/step-0016.json",
+    "source_sha256": "3096075ac2284285b113f947709c82e2b565b3c939250cddd6933cfbc50be72d",
+    "seed": 3,
+    "step_id": 16,
+    "context": {
+      "pairs": [
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          3
+        ]
+      ],
+      "names": {
+        "0": "IDMVehicle #0",
+        "1": "IDMVehicle #1",
+        "2": "MDPVehicle #2",
+        "3": "MDPVehicle #3",
+        "4": "MDPVehicle #4",
+        "5": "MDPVehicle #5"
+      }
+    },
+    "old_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #3: [-37.35389635   2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 34.30384630374971 meters, - Vehicle j: MDPVehicle #2: [ 2.         40.45766438], Vehicle j Speed: 0.07202432489957486 m/s, Vehicle j distance to conflict point: 37.565892236884714 meters\n- Vehicle i: MDPVehicle #4: [ -2.         -30.65446353], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 32.65071865310706 meters, - Vehicle j: MDPVehicle #3: [-37.35389635   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 43.17872117862458 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only JSON: {\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}. Use integer simulation IDs from the mapping, one order per listed pair; no conflicts means an empty decisions list.\nMapping: {\"0\": \"IDMVehicle #0\", \"1\": \"IDMVehicle #1\", \"2\": \"MDPVehicle #2\", \"3\": \"MDPVehicle #3\", \"4\": \"MDPVehicle #4\", \"5\": \"MDPVehicle #5\"}\nPairs: [[3, 2], [4, 3]]",
+    "old_response": "{\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}",
+    "old_parsers": {
+      "legacy": {
+        "status": "rejected",
+        "error": "Missing conflict decisions"
+      },
+      "strict": {
+        "status": "rejected",
+        "error": "Missing conflict decisions"
+      }
+    },
+    "new_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #3: [-37.35389635   2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 34.30384630374971 meters, - Vehicle j: MDPVehicle #2: [ 2.         40.45766438], Vehicle j Speed: 0.07202432489957486 m/s, Vehicle j distance to conflict point: 37.565892236884714 meters\n- Vehicle i: MDPVehicle #4: [ -2.         -30.65446353], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 32.65071865310706 meters, - Vehicle j: MDPVehicle #3: [-37.35389635   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 43.17872117862458 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only a JSON object with exactly one key, \"decisions\", whose value is an array. Each array item must contain exactly \"first_vehicle\" and \"second_vehicle\", both integer simulation IDs from Mapping. For every pair listed in Pairs, include exactly one item using those two IDs, in the chosen passing order: first_vehicle passes first and second_vehicle passes later. Cover every listed pair exactly once; do not invent pairs, repeat pairs, or use vehicle labels. If Pairs is empty, return {\"decisions\":[]}.\nMapping: {\"0\": \"IDMVehicle #0\", \"1\": \"IDMVehicle #1\", \"2\": \"MDPVehicle #2\", \"3\": \"MDPVehicle #3\", \"4\": \"MDPVehicle #4\", \"5\": \"MDPVehicle #5\"}\nPairs: [[3, 2], [4, 3]]",
+    "new_response": null
+  },
+  {
+    "source": "M31-review-amkp6_sd/seed-14/live/20261201T061030Z-70a851d4/traffic/20261201T061237Z-0b119887/step-0023.json",
+    "source_sha256": "b44de9d7a4905d55c48368c3566de23da335fd8ad5d4024c6b93bb8cc78ffc26",
+    "seed": 14,
+    "step_id": 23,
+    "context": {
+      "pairs": [
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          4
+        ]
+      ],
+      "names": {
+        "0": "IDMVehicle #136",
+        "1": "IDMVehicle #224",
+        "2": "MDPVehicle #656",
+        "3": "MDPVehicle #304",
+        "4": "MDPVehicle #929",
+        "5": "MDPVehicle #416"
+      }
+    },
+    "old_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #416: [27.14947322 -2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 27.446770513590046 meters, - Vehicle j: MDPVehicle #304: [-16.14322469   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 13.78331002922238 meters\n- Vehicle i: MDPVehicle #416: [27.14947322 -2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 33.811134877954416 meters, - Vehicle j: MDPVehicle #929: [ -2.         -21.53527516], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 19.172312373177107 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only JSON: {\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}. Use integer simulation IDs from the mapping, one order per listed pair; no conflicts means an empty decisions list.\nMapping: {\"0\": \"IDMVehicle #136\", \"1\": \"IDMVehicle #224\", \"2\": \"MDPVehicle #656\", \"3\": \"MDPVehicle #304\", \"4\": \"MDPVehicle #929\", \"5\": \"MDPVehicle #416\"}\nPairs: [[5, 3], [5, 4]]",
+    "old_response": "{\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":5},{\"first_vehicle\":4,\"second_vehicle\":5}]}",
+    "old_parsers": {
+      "legacy": {
+        "status": "rejected",
+        "error": "Missing conflict decisions"
+      },
+      "strict": {
+        "status": "parsed",
+        "value": [
+          {
+            "first_vehicle": 3,
+            "second_vehicle": 5
+          },
+          {
+            "first_vehicle": 4,
+            "second_vehicle": 5
+          }
+        ]
+      }
+    },
+    "new_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #416: [27.14947322 -2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 27.446770513590046 meters, - Vehicle j: MDPVehicle #304: [-16.14322469   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 13.78331002922238 meters\n- Vehicle i: MDPVehicle #416: [27.14947322 -2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 33.811134877954416 meters, - Vehicle j: MDPVehicle #929: [ -2.         -21.53527516], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 19.172312373177107 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only a JSON object with exactly one key, \"decisions\", whose value is an array. Each array item must contain exactly \"first_vehicle\" and \"second_vehicle\", both integer simulation IDs from Mapping. For every pair listed in Pairs, include exactly one item using those two IDs, in the chosen passing order: first_vehicle passes first and second_vehicle passes later. Cover every listed pair exactly once; do not invent pairs, repeat pairs, or use vehicle labels. If Pairs is empty, return {\"decisions\":[]}.\nMapping: {\"0\": \"IDMVehicle #136\", \"1\": \"IDMVehicle #224\", \"2\": \"MDPVehicle #656\", \"3\": \"MDPVehicle #304\", \"4\": \"MDPVehicle #929\", \"5\": \"MDPVehicle #416\"}\nPairs: [[5, 3], [5, 4]]",
+    "new_response": null
+  },
+  {
+    "source": "M31-review-amkp6_sd/seed-14/live/20261201T061030Z-70a851d4/traffic/20261201T061237Z-0b119887/step-0024.json",
+    "source_sha256": "629050895b000188d7cedc4340f6f1aef7cc117177c6cfae7e1dff18d4f25c41",
+    "seed": 14,
+    "step_id": 24,
+    "context": {
+      "pairs": [
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          4
+        ]
+      ],
+      "names": {
+        "0": "IDMVehicle #136",
+        "1": "IDMVehicle #224",
+        "2": "MDPVehicle #656",
+        "3": "MDPVehicle #304",
+        "4": "MDPVehicle #929",
+        "5": "MDPVehicle #416"
+      }
+    },
+    "old_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #416: [26.04247733 -2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 26.339774628816386 meters, - Vehicle j: MDPVehicle #304: [-15.03622881   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 12.705179380765639 meters\n- Vehicle i: MDPVehicle #416: [26.04247733 -2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 32.70413899318075 meters, - Vehicle j: MDPVehicle #929: [ -2.         -20.42827928], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 18.10405176197357 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only JSON: {\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}. Use integer simulation IDs from the mapping, one order per listed pair; no conflicts means an empty decisions list.\nMapping: {\"0\": \"IDMVehicle #136\", \"1\": \"IDMVehicle #224\", \"2\": \"MDPVehicle #656\", \"3\": \"MDPVehicle #304\", \"4\": \"MDPVehicle #929\", \"5\": \"MDPVehicle #416\"}\nPairs: [[5, 3], [5, 4]]",
+    "old_response": "{\"decisions\":[{\"first_vehicle\":3,\"second_vehicle\":4}]}",
+    "old_parsers": {
+      "legacy": {
+        "status": "rejected",
+        "error": "Missing conflict decisions"
+      },
+      "strict": {
+        "status": "rejected",
+        "error": "Unknown, self or duplicate conflict pair"
+      }
+    },
+    "new_prompt": "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n- Vehicle i: MDPVehicle #416: [26.04247733 -2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 26.339774628816386 meters, - Vehicle j: MDPVehicle #304: [-15.03622881   2.        ], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 12.705179380765639 meters\n- Vehicle i: MDPVehicle #416: [26.04247733 -2.        ], Vehicle i Speed: 6.488340192043896 m/s, Vehicle i distance to conflict point: 32.70413899318075 meters, - Vehicle j: MDPVehicle #929: [ -2.         -20.42827928], Vehicle j Speed: 6.488340192043896 m/s, Vehicle j distance to conflict point: 18.10405176197357 meters\nFor each conflict, decide which vehicle should pass first and which should pass later to ensure safety.\nReturn only a JSON object with exactly one key, \"decisions\", whose value is an array. Each array item must contain exactly \"first_vehicle\" and \"second_vehicle\", both integer simulation IDs from Mapping. For every pair listed in Pairs, include exactly one item using those two IDs, in the chosen passing order: first_vehicle passes first and second_vehicle passes later. Cover every listed pair exactly once; do not invent pairs, repeat pairs, or use vehicle labels. If Pairs is empty, return {\"decisions\":[]}.\nMapping: {\"0\": \"IDMVehicle #136\", \"1\": \"IDMVehicle #224\", \"2\": \"MDPVehicle #656\", \"3\": \"MDPVehicle #304\", \"4\": \"MDPVehicle #929\", \"5\": \"MDPVehicle #416\"}\nPairs: [[5, 3], [5, 4]]",
+    "new_response": null
+  }
+]

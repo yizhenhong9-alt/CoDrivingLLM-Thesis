@@ -646,7 +646,7 @@ def check_safety_with_conflict_vehicles(ego_veh, negotiation_results, conflictin
                         most_dangerous_info['delta ttcp'] = ttcp_j - ttcp_i
                         most_dangerous_info['distance to conflict'] = conflict_group['vehicle_i distance to conflict']
                         most_dangerous_info['speed'] = conflict_group['vehicle_i speed']
-                        most_dangerous_info['distance to conflict (others)'] = conflict_group['vehicle_i distance to conflict']
+                        most_dangerous_info['distance to conflict (others)'] = conflict_group['vehicle_j distance to conflict']
                         most_dangerous_info['speed (others)'] = conflict_group['vehicle_j speed']
                         most_dangerous_info['delta speed'] = round(conflict_group['vehicle_i speed'] - conflict_group['vehicle_j speed'], 1  )
                     else:
