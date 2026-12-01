@@ -1,0 +1,65 @@
+M27 Spark result review, 2026-12-01
+Input: runs/M27-exact-search-cSu7j6-review.tar.gz
+Executed source: dda7fdfd33e43cabe1966ee5933fa1807fdebe50; clean checkout.
+status=measured. Chroma0.4.15, hnswlib0.7.3, numpy1.26.4,
+torch2.9.1+cpu, transformers5.22.2. CPU MiniLM only; no Qwen/simulation.
+
+Identity/integrity
+The historical seed1/step0/CAV3 query including whitespace matches the frozen
+query file exactly. Text SHA256 and float32 vector SHA256 rechecked; dimension
+384 and L2 norm valid. Encoder called once; measured encode15.63ms, excluding
+model loading. Every original database file hash in the report matches the
+corresponding newly imported Windows physical copies. Both original source
+inventories unchanged; diagnostic query-copy logical snapshots unchanged.
+
+Candidate quality: five samples on each of two corpora
+396 corpus: raw collection.query and adapter returned two 'Conflict info is
+empty' records, score0.20204663 (distance0.79795337). Exact top1 was original
+seed0 step0 car3, score1.0; top2 step8 car3, score0.99021596. The true best case
+is a matching conflict description (equal-close, relative-speed0), not empty.
+8728 corpus: same frozen query; raw/adapter again returned empty records with
+score0.20204663. Exact top2 both scored1.0, including the same original seed0
+case. Later corpus contains future data relative to historical seed1, so this
+larger case is only a correctness/latency diagnostic, not historical replay.
+All five exact samples agree in their top2 IDs per corpus. Raw/adapter candidate
+sets agree; adapter only applies its expected score/ID ordering to the raw set.
+The distance gap to the best candidate is about0.79795338, so different IDs at
+an equal-score boundary cannot explain the missing nearest case.
+
+Independent read-only SQLite queue check (no Chroma or model on Windows)
+The local queues contain396 and8728 add-only FLOAT32 vectors. Recomputed
+cosines for every ID using the frozen vector; exact top2 agree. Maximum per-ID
+score differences versus Chroma get-based exact output were2.78e-10 and5.14e-10.
+Tiny floating-point differences can reorder tied low-ranked IDs, but cannot
+explain the approximately0.8 recall gap. Raw distances also agree with the
+cosines of the rows actually returned: wrong candidates, not a score conversion
+mistake. This locates the defect before adapter filtering, in Chroma's candidate
+query path; it does NOT distinguish HNSW graph recall from buffering/merge logic.
+
+Performance (milliseconds, medians of five sequential samples)
+corpus   raw_collection   adapter   exact    get_read   validate_cosine_sort
+396      1.109            1.168     20.283   3.298      15.484
+8728     1.232            1.512     587.340  128.709    344.188
+Exact ranges:19.971-20.875ms and503.185-603.917ms.
+Separate component medians need not sum to the median total; total also includes
+count/dispatch work. Data read is not the only or largest component measured.
+Do not conclude that an embeddings cache alone solves the performance issue.
+Only one query and five samples per corpus, not a general latency distribution.
+No speed claim over all memory queries or under concurrent host load.
+
+Fresh-write visibility
+Independent scratch copies changed396->397 and8728->8729. The diagnostic added
+row is visible at exact rank1 on the next read in both. Those modified scratch
+copies are not training corpora. Original sources remained396 and8728.
+
+Conclusion and scope
+This replay confirms a real nearest-candidate omission in the current Chroma
+query path; MiniLM supplied a query vector that retrieves the expected nearest
+case under exact cosine. Preserve MiniLM and storage for the next controlled
+retrieval comparison. Optional exact is a viable correctness reference but has
+nontrivial CPU/reading cost at8728 rows. Default remains HNSW, no experiment has
+been restarted, and no memory text, score cutoff, dedup or prompt was changed.
+This does not prove that candidate repair improves traffic outcomes or that
+all historical failures were caused by retrieval. It is a fresh-process replay,
+not a reconstruction of the original in-memory graph. Profile exact validation/
+cosine work and full-corpus status snapshot costs separately before scaling.

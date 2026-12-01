@@ -1,0 +1,253 @@
+{
+  "status": "measured",
+  "embedding_seconds": 0.015633542090654373,
+  "encoder_calls": 1,
+  "source_unchanged": {
+    "batch-8728": true,
+    "pilot-396": true
+  },
+  "cases": [
+    {
+      "name": "pilot-396",
+      "count": 396,
+      "all_local_source_file_hashes_match": true,
+      "medians_ms": {
+        "raw_collection": 1.1093094944953918,
+        "adapter": 1.1680908501148224,
+        "exact": 20.283255726099014
+      },
+      "exact_range_ms": [
+        19.970647990703583,
+        20.875487476587296
+      ],
+      "median_read_ms": 3.2979846000671387,
+      "median_validate_score_sort_ms": 15.483666211366653,
+      "exact_top2": [
+        {
+          "distance": 0.0,
+          "id": "m22/20261128T014209Z-6783475d/0/3",
+          "rank": 1,
+          "score": 1.0
+        },
+        {
+          "distance": 0.009784040203173916,
+          "id": "m22/20261128T014209Z-6783475d/8/3",
+          "rank": 2,
+          "score": 0.9902159597968261
+        }
+      ],
+      "raw_example": {
+        "distances": [
+          [
+            0.7979533672332764,
+            0.7979533672332764
+          ]
+        ],
+        "documents": [
+          [
+            " Conflict info is empty",
+            " Conflict info is empty"
+          ]
+        ],
+        "embeddings": null,
+        "ids": [
+          [
+            "m22/20261128T014209Z-6783475d/47/5",
+            "m22/20261128T014209Z-6783475d/40/5"
+          ]
+        ],
+        "metadatas": [
+          [
+            {
+              "codriving:metadata_json": "{\"comments\":\"recommended to FASTER\",\"final_action\":\"[3]\",\"human_question\":\"None\",\"negotiation_result\":\"None\",\"source\":{\"code_commit\":\"e34628d48992ab7ca49c48508bdd4649f0a8ff23\",\"comments_kind\":\"original-generate-comment-heuristic-not-outcome\",\"episode_id\":\"20261128T014209Z-6783475d\",\"method\":\"original-per-vehicle-pre-step\",\"step_id\":47,\"test_only\":true,\"vehicle_id\":5}}"
+            },
+            {
+              "codriving:metadata_json": "{\"comments\":\"recommended to FASTER\",\"final_action\":\"[3]\",\"human_question\":\"None\",\"negotiation_result\":\"None\",\"source\":{\"code_commit\":\"e34628d48992ab7ca49c48508bdd4649f0a8ff23\",\"comments_kind\":\"original-generate-comment-heuristic-not-outcome\",\"episode_id\":\"20261128T014209Z-6783475d\",\"method\":\"original-per-vehicle-pre-step\",\"step_id\":40,\"test_only\":true,\"vehicle_id\":5}}"
+            }
+          ]
+        ]
+      },
+      "adapter_example": [
+        {
+          "distance": 0.7979533672332764,
+          "id": "m22/20261128T014209Z-6783475d/40/5",
+          "metadata": {
+            "comments": "recommended to FASTER",
+            "final_action": "[3]",
+            "human_question": "None",
+            "negotiation_result": "None",
+            "source": {
+              "code_commit": "e34628d48992ab7ca49c48508bdd4649f0a8ff23",
+              "comments_kind": "original-generate-comment-heuristic-not-outcome",
+              "episode_id": "20261128T014209Z-6783475d",
+              "method": "original-per-vehicle-pre-step",
+              "step_id": 40,
+              "test_only": true,
+              "vehicle_id": 5
+            }
+          },
+          "score": 0.20204663276672363,
+          "text": " Conflict info is empty"
+        },
+        {
+          "distance": 0.7979533672332764,
+          "id": "m22/20261128T014209Z-6783475d/47/5",
+          "metadata": {
+            "comments": "recommended to FASTER",
+            "final_action": "[3]",
+            "human_question": "None",
+            "negotiation_result": "None",
+            "source": {
+              "code_commit": "e34628d48992ab7ca49c48508bdd4649f0a8ff23",
+              "comments_kind": "original-generate-comment-heuristic-not-outcome",
+              "episode_id": "20261128T014209Z-6783475d",
+              "method": "original-per-vehicle-pre-step",
+              "step_id": 47,
+              "test_only": true,
+              "vehicle_id": 5
+            }
+          },
+          "score": 0.20204663276672363,
+          "text": " Conflict info is empty"
+        }
+      ],
+      "write_visibility": {
+        "after_count": 397,
+        "before_count": 396,
+        "exact_metrics": {
+          "count": 397,
+          "mode": "exact",
+          "read_seconds": 0.0037080124020576477,
+          "total_seconds": 0.0193759985268116,
+          "validate_score_sort_seconds": 0.01557953655719757
+        },
+        "id": "!M27-exact-write-probe",
+        "rank": 1,
+        "returned_in_top100": true,
+        "scope": "One diagnostic addition to independent scratch copy; not training memory"
+      },
+      "logical_copy_unchanged": true
+    },
+    {
+      "name": "batch-8728",
+      "count": 8728,
+      "all_local_source_file_hashes_match": true,
+      "medians_ms": {
+        "raw_collection": 1.2321919202804565,
+        "adapter": 1.5115365386009216,
+        "exact": 587.3404555022717
+      },
+      "exact_range_ms": [
+        503.1854175031185,
+        603.9171814918518
+      ],
+      "median_read_ms": 128.7086382508278,
+      "median_validate_score_sort_ms": 344.1876918077469,
+      "exact_top2": [
+        {
+          "distance": 0.0,
+          "id": "m22/20261128T014209Z-6783475d/0/3",
+          "rank": 1,
+          "score": 1.0
+        },
+        {
+          "distance": 0.0,
+          "id": "m22/20261128T020032Z-6f641d11/0/3",
+          "rank": 2,
+          "score": 1.0
+        }
+      ],
+      "raw_example": {
+        "distances": [
+          [
+            0.7979533672332764,
+            0.7979533672332764
+          ]
+        ],
+        "documents": [
+          [
+            " Conflict info is empty",
+            " Conflict info is empty"
+          ]
+        ],
+        "embeddings": null,
+        "ids": [
+          [
+            "m22/20261128T034418Z-f89fece4/218/5",
+            "m22/20261128T034418Z-f89fece4/229/5"
+          ]
+        ],
+        "metadatas": [
+          [
+            {
+              "codriving:metadata_json": "{\"comments\":\"recommended to FASTER\",\"final_action\":\"[1]\",\"human_question\":\"None\",\"negotiation_result\":\"None\",\"source\":{\"code_commit\":\"22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6\",\"comments_kind\":\"original-generate-comment-heuristic-not-outcome\",\"episode_id\":\"20261128T034418Z-f89fece4\",\"method\":\"original-per-vehicle-pre-step\",\"step_id\":218,\"test_only\":false,\"vehicle_id\":5}}"
+            },
+            {
+              "codriving:metadata_json": "{\"comments\":\"recommended to FASTER\",\"final_action\":\"[3]\",\"human_question\":\"None\",\"negotiation_result\":\"None\",\"source\":{\"code_commit\":\"22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6\",\"comments_kind\":\"original-generate-comment-heuristic-not-outcome\",\"episode_id\":\"20261128T034418Z-f89fece4\",\"method\":\"original-per-vehicle-pre-step\",\"step_id\":229,\"test_only\":false,\"vehicle_id\":5}}"
+            }
+          ]
+        ]
+      },
+      "adapter_example": [
+        {
+          "distance": 0.7979533672332764,
+          "id": "m22/20261128T034418Z-f89fece4/218/5",
+          "metadata": {
+            "comments": "recommended to FASTER",
+            "final_action": "[1]",
+            "human_question": "None",
+            "negotiation_result": "None",
+            "source": {
+              "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+              "comments_kind": "original-generate-comment-heuristic-not-outcome",
+              "episode_id": "20261128T034418Z-f89fece4",
+              "method": "original-per-vehicle-pre-step",
+              "step_id": 218,
+              "test_only": false,
+              "vehicle_id": 5
+            }
+          },
+          "score": 0.20204663276672363,
+          "text": " Conflict info is empty"
+        },
+        {
+          "distance": 0.7979533672332764,
+          "id": "m22/20261128T034418Z-f89fece4/229/5",
+          "metadata": {
+            "comments": "recommended to FASTER",
+            "final_action": "[3]",
+            "human_question": "None",
+            "negotiation_result": "None",
+            "source": {
+              "code_commit": "22174eea07f7a8f1113ef8a80a77a04e5dd3b6d6",
+              "comments_kind": "original-generate-comment-heuristic-not-outcome",
+              "episode_id": "20261128T034418Z-f89fece4",
+              "method": "original-per-vehicle-pre-step",
+              "step_id": 229,
+              "test_only": false,
+              "vehicle_id": 5
+            }
+          },
+          "score": 0.20204663276672363,
+          "text": " Conflict info is empty"
+        }
+      ],
+      "write_visibility": {
+        "after_count": 8729,
+        "before_count": 8728,
+        "exact_metrics": {
+          "count": 8729,
+          "mode": "exact",
+          "read_seconds": 0.12870846688747406,
+          "total_seconds": 0.5528320893645287,
+          "validate_score_sort_seconds": 0.42370889335870743
+        },
+        "id": "!M27-exact-write-probe",
+        "rank": 1,
+        "returned_in_top100": true,
+        "scope": "One diagnostic addition to independent scratch copy; not training memory"
+      },
+      "logical_copy_unchanged": true
+    }
+  ]
+}
