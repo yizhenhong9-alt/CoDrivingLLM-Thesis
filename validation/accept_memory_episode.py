@@ -8,9 +8,17 @@ from validation.accept_memory_live_step import main, require
 from llm_controller.local_memory import canonical, text_hash
 
 
-def validate_episode(outer, episode, steps, *, expected_seed=0, initial_records=None, test_only=True):
-    require(outer['traffic_exit_code'] == 0 and outer['status'] == 'project_episode_terminal' and
-            episode['status'] == 'episode_terminal', 'Episode did not terminate naturally; retain partial results')
+def validate_episode(outer, episode, steps, *, expected_seed=0, initial_records=None, test_only=True,
+                     bounded_steps=None):
+    terminal = outer['status'] == 'project_episode_terminal' and episode['status'] == 'episode_terminal'
+    bounded = (type(bounded_steps) is int and 1 <= bounded_steps <= 300 and
+               outer['status'] == 'project_step_limit_reached' and episode['status'] == 'step_limit_reached' and
+               len(steps) == bounded_steps)
+    require(outer['traffic_exit_code'] == 0 and (terminal or bounded),
+            'Episode did not terminate naturally or reach explicit bounded scope; retain partial results')
+    if bounded_steps is not None:
+        require(type(bounded_steps) is int and 1 <= bounded_steps <= 300 and len(steps) <= bounded_steps,
+                'Invalid bounded scope')
     shutdown = outer['shutdown']
     require(shutdown['exit_code'] == 0 and shutdown['clean_observation'] is True and
             shutdown['port_closed'] is True and shutdown['remaining_known_processes'] == [] and
@@ -28,7 +36,7 @@ def validate_episode(outer, episode, steps, *, expected_seed=0, initial_records=
     for index, step in enumerate(steps):
         require(step['step_id'] == index and step['status'] == 'single_step_complete' and
                 step['actual_environment_steps'] == index+1 and step['mode'] == 'live' and
-                step['done'] is (index == len(steps)-1), 'Step sequence/terminal mismatch')
+                step['done'] is (terminal and index == len(steps)-1), 'Step sequence/terminal mismatch')
         queries, events, calls = step['memory_queries'], step['memory_updates'], step['calls']
         require(len(queries) == len(events) == 4 and len(calls) == 5, 'Expected four CAVs and five calls')
         for call in calls:

@@ -1,0 +1,9 @@
+M29-review-wU10RU reviewed 2026-12-01, clean Spark commit9cf0559.
+Manager responses_validated; client memory_responses_validated; exactly2 calls,
+zero simulation steps, zero writes. HNSW FASTER(action3); exact SLOWER(action4).
+Both strict parsed, finish_reason stop,12 completion tokens each. API input
+tokens981/993 match tokenizer receipts. Raw response equals API content.
+Both complete prompts independently compared to M28 and SHA256 recomputed:
+identical. Context identical. Historical control FASTER also reproduced.
+Shutdown exit0, clean_observation true, no tracked processes, port closed,
+no shutdown warnings. One case and one call per condition, no safety/outcome claim.

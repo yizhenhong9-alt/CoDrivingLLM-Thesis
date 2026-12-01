@@ -1,0 +1,52 @@
+M30 exact online traffic integration pilot
+Date: 2026-12-01
+
+Scope
+ONE seed1 attempt, at most20 environment steps,1800-second episode wall limit.
+Use a new independent copy of reviewed M25 seed0 396 records. No changes to
+source database, old on/off results or partial failures. No later seeds, automatic
+retry, recovery or formal batch. All writes test_only=true on this new copy.
+This starts existing local Qwen weights and CPU MiniLM/tokenizer services.
+Only user manually invokes on Spark; no install/download/SSH/redeployment.
+
+Implementation and audit
+accept_exact_traffic.py verifies original seed0 evidence through existing pinned
+load_evidence (without weakening old decision-source guards or invoking an old
+batch continuation). Physical DB hashes are separately pinned from reviewed M27.
+Reject source writer.lock, never remove it. Clone bytes must match before open.
+Owned memory service explicitly writable/exact; initial count/snapshot checked.
+Existing project entry uses strict parser and normal online retrieval/write order.
+verify_episode's optional bounded_steps gate accepts only a correctly labelled
+step-limit result at the exact requested count, or a natural terminal within it.
+Default callers still require natural episode termination. The full four-CAV
+rolling query/write receipt, candidate provenance, hash, snapshot, strict reply
+and complete prompt budget checks remain active. Existing M25 label guard is
+checked for every completed step. Final service count/snapshot must match traffic.
+Qwen manager clean shutdown and unchanged checkout are required. Source file
+integrity checked after owned memory shutdown, including failed attempts.
+Failures retain cloned partial writes and logs; wrapper exports reports/steps/
+service receipts, not databases or model/cache files. A collided terminal may
+pass integration validation; PASS is not successful arrival or safety evidence.
+
+Validation
+22 stdlib tests PASS: M30, existing terminal episode, memory live step, M28.
+Tests enforce opt-in bounds, reject short/failed episodes and invalid limits,
+preserve rolling write checks, invoke labels and reject final corpus mismatch.
+Python3.8 grammar, Git Bash syntax, diff whitespace and editor diagnostics PASS.
+No real models or Chroma clients loaded on Windows. Spark run not yet executed.
+
+Interpretation
+This is online integration, not a controlled estimate of traffic benefit. Labels
+still derive from process object IDs and may differ from historical M25 runs.
+Starting396 snapshot is matched, but current code is intentionally different in
+retrieval path. At most20 steps is not a full episode outcome unless terminal.
+After archive review decide on a later controlled study, separately specifying
+matched labels, initial corpus, online accumulation/seed order and wall limits.
+Formal seed18/19 and all20-seed batches remain paused.
+
+Manual command
+bash validation/accept_exact_traffic.sh
+All new Spark files and caches remain under /home/nclab/Yizhen. Existing resource
+and port gates remain in the unchanged Qwen launch manager; no other process is
+killed or modified. No changes to safety formula/thresholds/priorities/distance/
+speeds, memory schema, prompt serialization or default HNSW selection.
