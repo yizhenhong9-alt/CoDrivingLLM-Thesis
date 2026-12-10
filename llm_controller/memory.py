@@ -2,17 +2,11 @@ import random
 from langchain.vectorstores import Chroma
 from langchain.embeddings.openai import OpenAIEmbeddings
 from langchain.docstore.document import Document
-import os
-
-api_key = 'your key here'
-os.environ["OPENAI_API_KEY"] = api_key
-# os.environ["http_proxy"] = 'http://127.0.0.1:7890'  # region gpt is not directly available
-# os.environ["https_proxy"] = 'http://127.0.0.1:7890'
 
 class DrivingMemory:
-    def __init__(self, env) -> None:
+    def __init__(self, env, directory=None) -> None:
         self.embedding = OpenAIEmbeddings()
-        db_path = './db/' + str(env.spec.id)
+        db_path = str(directory) if directory is not None else './db/' + str(env.spec.id)
         self.scenario_memory = Chroma(
             embedding_function=self.embedding,
             persist_directory=db_path
@@ -61,13 +55,11 @@ class DrivingMemory:
 
     def addMemory(self, sce_descrip, human_question, negotiation, action, comments):
         """Add a new scenario to memory."""
-        try:
-            doc = Document(page_content=sce_descrip, metadata={"human_question": human_question,
-                          'negotiation_result': negotiation, 'final_action': action, 'comments': comments})
-            self.scenario_memory.add_documents([doc])
-            # print(f"Added scenario to memory: {sce_descrip}")
-        except Exception as e:
-            print(f"Failed to add scenario: {e}")
+        doc = Document(page_content=sce_descrip, metadata={
+            "human_question": human_question, "negotiation_result": negotiation,
+            "final_action": action, "comments": comments,
+        })
+        self.scenario_memory.add_documents([doc])
 
     def deleteMemory(self, scenario_id):
         """Delete a scenario from memory by its ID."""

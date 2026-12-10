@@ -260,7 +260,7 @@ class Vehicle(object):
         return d
 
     def __str__(self):
-        return "{} #{}: {}".format(self.__class__.__name__, id(self) % 1000, self.position)
+        return "{} #{}: {}".format(self.__class__.__name__, getattr(self, "id", id(self) % 1000), self.position)
 
     def __repr__(self):
         return self.__str__()

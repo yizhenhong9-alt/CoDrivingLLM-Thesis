@@ -295,8 +295,8 @@ class MergeEnv(AbstractEnv):
             idm_vehicle.plan_route_to(destination)
             road.vehicles.append(idm_vehicle)
 
-        for v in self.road.vehicles:  # Prevent early collisions
-            if v is not ego_vehicle and np.linalg.norm(v.position - ego_vehicle.position) < 20:
+        for v in list(self.road.vehicles):  # Prevent early HDV overlap
+            if v not in self.controlled_vehicles and np.linalg.norm(v.position - ego_vehicle.position) < 20:
                 self.road.vehicles.remove(v)
 
     def has_arrived(self, vehicle: Vehicle, exit_distance: float = 15) -> bool:

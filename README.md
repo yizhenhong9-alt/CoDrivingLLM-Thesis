@@ -1,3 +1,56 @@
+# CoDrivingLLM Reproduction
+
+This branch starts at pre-Qwen commit `80680ae`. It reuses the original simulator,
+conflict detection, scene descriptions and driving rules. The Qwen path adds a
+local chat client, response validation and one action per controlled vehicle.
+
+## Run on Spark
+
+Use the existing Python 3.8 environment with Gym 0.15.3 and this repository's
+local `highway_env`. Check shared GPU/unified memory, disk and port availability
+before starting an instance. Only manage processes and services you own. Supply
+the port of a local OpenAI-compatible service exposing
+`Qwen/Qwen3-30B-A3B-Instruct-2507-FP8` as the model ID.
+
+Push the `reproduction` branch to a repository you control. On Spark, clone
+that repository into your own workspace or run `git pull --ff-only` in its
+existing clone. The local copy has no remote configured, so select the shared
+Git destination before the first push.
+
+```bash
+python Run_multi_CAV_LLM.py --scene intersection --negotiation on --memory off \
+  --seed {0..19} --port 18080 --output-dir results/fig5-intersection-on
+python Run_multi_CAV_LLM.py --scene intersection --negotiation off --memory off \
+  --seed {0..19} --port 18080 --output-dir results/fig5-intersection-off
+```
+
+Use distinct output directories. Add `--video` for MP4, `--xlsx` for per-vehicle
+trajectories, or both. XLSX records simulation seconds and an `is_cav` flag. Add
+`--max-steps 2` for a smoke run. Each run records its Git commit, dirty status,
+configuration, initial traffic states, model calls and outcomes. Success
+requires all CAVs to have reached their initial destination and completed the
+episode without a CAV collision. The arrival check uses the local environment's
+exit-distance threshold. The highway scene has no destination success metric in
+the public environment and reports completion separately. Merge retains the
+original runner's 20 Hz physics, 5 Hz decisions and 40-second duration, with a
+spawn cleanup fix that preserves CAVs. Highway runs use multi-agent dispatch.
+
+The example covers Fig. 5's intersection negotiation ablation. Memory OFF is
+our fixed experimental setting. In the reconstructed OFF condition, each CAV
+gets its detected conflict pairs without a central recommendation and infers
+its own passing order. The author's ON safety summary depends on central
+recommendations. Log malformed, incomplete or duplicate replies separately
+from traffic outcomes. No automatic retry or fallback action is applied.
+
+`--memory on --memory-dir PATH` uses the author's OpenAI embeddings and Chroma
+storage with `OPENAI_API_KEY` set in the environment. Use a dedicated directory
+per condition. Memory is shared across that run's seeds in the supplied order
+and written before the simulator step, as in the original update method. If a
+run fails after a partial write, start with a fresh store or restore a
+pre-episode copy before repeating it.
+
+## Author's original README
+
 # CoDrivingLLM: Towards Interactive and Learnable Cooperative Driving Automation: a Large Language Model-Driven Decision-making Framework
 [Shiyu Fang](https://fangshiyuu.github.io/), [Jiaqi Liu](https://jiaqiliu-aca.netlify.app/), [Peng Hang](https://www.researchgate.net/profile/Peng-Hang-3), [Jian Sun](https://www.researchgate.net/profile/Jian-Sun-56)  
 [Department of Traffic Engineering and Key Laboratory of Road and Traffic Engineering, Ministry of Education, Tongji University](https://tops.tongji.edu.cn/)  
@@ -81,4 +134,3 @@ Our paper has been pre-printed! If you find our work helpful, please consider ci
   pages={1-12},
   keywords={Cognition;Autonomous vehicles;Decision making;Aerospace electronics;Safety;Memory modules;Sun;Space vehicles;Semantics;Roads;connected autonomous vehicles;cooperative driving automation;large language model;conflict negotiation;retrieval augment generation},
   doi={10.1109/TVT.2025.3552922}}
-

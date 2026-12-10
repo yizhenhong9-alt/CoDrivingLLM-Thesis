@@ -1,104 +1,201 @@
-from llm_controller.llm_agent_action import *
-from llm_controller.llm_agent_negotiation_system import *  # system perspective negotiation
-from llm_controller.memory import DrivingMemory
-import highway_env
-import imageio
-import openpyxl
+"""Run reproducible Qwen driving simulations and optional trajectory exports."""
+import argparse
+from contextlib import ExitStack
+import json
+import math
 import os
-import shutil
+from pathlib import Path
+import subprocess
+from urllib.error import URLError
 
-def open_excel(i):
-    file_dir = './llm_controller/excel/' + '/'
-    file_name = file_dir + str(i) + '.xlsx'
-
-    if not os.path.exists(file_dir):
-        os.makedirs(file_dir)
-    workbook = openpyxl.Workbook()
-    if os.path.exists(file_name):
-        workbook = openpyxl.load_workbook(file_name)
-
-    # if 'Sheet' in workbook.sheetnames:
-    #     del workbook['Sheet']
-    return file_name, workbook
-
-def write_data(workbook, env, t):
-    column_names = ['t', 'x', 'y', 'v', 'theta', 'background_veh?']
-    for vehicle in env.road.vehicles:
-        sheet_name = str(vehicle.id)
-        if sheet_name not in workbook.sheetnames:
-            worksheet = workbook.create_sheet(sheet_name)
-            worksheet.append(column_names)
-        else:
-            worksheet = workbook[sheet_name]
-        controlled_vehicles = env.controlled_vehicles
-        if vehicle not in controlled_vehicles:
-            background_vehicles = False
-        else:
-            background_vehicles = True
-        state = [round(vehicle.position[0], 2), round(vehicle.position[1], 2), round(vehicle.speed, 2), round(vehicle.heading, 2), background_vehicles]
-        row_data = [t, round(vehicle.position[0], 2), round(vehicle.position[1], 2), round(vehicle.speed, 2), round(vehicle.heading, 2), background_vehicles]
-        worksheet.append(row_data)
-        worksheet.cell(row=t + 2, column=1, value=t)
-        for i, item in enumerate(state):
-            worksheet.cell(row=t + 2, column=i + 2, value=item)
-    return workbook
-
-# if choose merge, active config
-# config = {
-#     "simulation_frequency": 20,
-#     "policy_frequency": 5,
-#     "duration":40
-# }
-
-# env = gym.make('merge-multi-agent-v0', config=config)
-env = gym.make('intersection-multi-agent-v0')
-# env = gym.make('highway-v0')
+from llm_controller.qwen import MODEL, InvalidReply, LocalQwen
 
 
-for i in range(100):
-    video_path = './llm_controller/video/' + str(i) + '.mp4'  
-    writer = imageio.get_writer(video_path, fps=30) 
-    file_name, workbook = open_excel(i)
-    terminated = False
-    t = 0
-    obs = env.reset()
-    while not (terminated):
-        print('---------------------------------------------------------------')
-        # memory module
-        memory = DrivingMemory(env)
-
-        # negotiation module
-        llm_agent_conflict_resolver = LlmAgent_negotiation_module(env)  # system perspective negotiation
-        negotiation_prompt, conflicting_info = llm_agent_conflict_resolver.llm_controller_run(env)
-
-        # decision
-        llm_agent = LlmAgent_action_module(env)  
-        sce = llm_agent.retrun_sce()  # sce data
-        llm_actions = llm_agent.llm_controller_run(env, negotiation_prompt, conflicting_info, env.controlled_vehicles, memory)  # negotiation results from upper layer and conflict info which stores distance speed
+SCENES = {
+    "intersection": ("intersection-multi-agent-v0", {}),
+    "merge": ("merge-multi-agent-v0", {"simulation_frequency": 20, "policy_frequency": 5, "duration": 40}),
+    "highway": ("highway-v0", {
+        "action": {"type": "MultiAgentAction", "action_config": {"type": "DiscreteMetaAction"}},
+        "action_masking": False,
+    }),
+}
 
 
-        action = [item for sublist in llm_actions for item in sublist]  # [[1], [3]]->[1, 3]
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scene", choices=SCENES, default="intersection")
+    parser.add_argument("--negotiation", choices=("on", "off"), default="on")
+    parser.add_argument("--memory", choices=("on", "off"), default="off")
+    parser.add_argument("--memory-dir", type=Path)
+    parser.add_argument("--seed", nargs="+", type=int, default=[0])
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--video", action="store_true")
+    parser.add_argument("--xlsx", action="store_true")
+    parser.add_argument("--port", type=int, default=18080)
+    parser.add_argument("--timeout", type=float, default=120)
+    parser.add_argument("--max-tokens", type=int, default=256)
+    parser.add_argument("--max-steps", type=int)
+    args = parser.parse_args(argv)
+    if len(set(args.seed)) != len(args.seed) or any(not 0 <= seed < 2**32 for seed in args.seed):
+        parser.error("--seed requires distinct unsigned 32-bit integers")
+    if not 1 <= args.port <= 65535 or not math.isfinite(args.timeout) or args.timeout <= 0 or args.max_tokens <= 0:
+        parser.error("Invalid model port, timeout or token limit")
+    if args.max_steps is not None and args.max_steps <= 0:
+        parser.error("--max-steps must be positive")
+    if args.memory == "on" and (args.memory_dir is None or not os.environ.get("OPENAI_API_KEY")):
+        parser.error("--memory on requires --memory-dir and OPENAI_API_KEY for the original embeddings")
+    if args.memory == "off" and args.memory_dir is not None:
+        parser.error("--memory-dir requires --memory on")
+    return args
 
-        for veh in env.controlled_vehicles:
-            print(veh, veh.speed)
 
-        obs, global_reward, terminated, info = env.step(tuple(action), env)
-        env.render()
-        print("llm_actions:", action)
-        print("global_reward_llm:", global_reward)
+def write_json(path, value):
+    with path.open("w", encoding="utf-8") as stream:
+        json.dump(value, stream, indent=2, default=str)
+        stream.write("\n")
 
-        frame = env.render('rgb_array')
-        writer.append_data(frame)
 
-        workbook = write_data(workbook, env, t)
-        workbook.save(file_name)
-        t += 1
+def record_frame(env, video, workbook):
+    if video is not None:
+        video.append_data(env.render(mode="rgb_array"))
+    if workbook is not None:
+        seconds = env.time / env.config["simulation_frequency"]
+        for vehicle in env.road.vehicles:
+            name = str(vehicle.id)
+            if name not in workbook.sheetnames:
+                workbook.create_sheet(name).append(("t", "x", "y", "v", "theta", "is_cav"))
+            workbook[name].append((seconds, float(vehicle.position[0]), float(vehicle.position[1]),
+                                   float(vehicle.speed), float(vehicle.heading),
+                                   vehicle in env.controlled_vehicles))
 
-        # action = [1,3,1,3]  # env.action_space.sample()
-        # obs, reward, terminated, info = env.step(tuple(action), env)
-        # print(action)
-        # print(terminated, info)
-        env.render()
-    writer.close()
-    print(i)
 
+def run_episode(env, client, args, seed, directory):
+    from llm_controller.reproduction import choose_actions
+
+    env.reset(is_training=False, testing_seeds=seed)
+    vehicles = tuple(env.controlled_vehicles)
+    if not vehicles or any(vehicle not in env.road.vehicles for vehicle in vehicles):
+        raise RuntimeError("A controlled vehicle is missing from the initialized road")
+    destinations = {vehicle: vehicle.route[-1][1] for vehicle in vehicles if vehicle.route}
+    arrivals = set()
+    next_id = len(env.road.vehicles)
+    memory = None
+    if args.memory == "on":
+        from llm_controller.memory import DrivingMemory
+        memory = DrivingMemory(env, args.memory_dir)
+    report = {
+        "seed": seed, "outcome": "running", "steps": 0, "environment_config": env.config,
+        "initial_vehicles": [
+            {"id": v.id, "position": list(map(float, v.position)), "heading": float(v.heading),
+             "speed": float(v.speed), "lane": v.lane_index, "route": list(v.route) if v.route is not None else None,
+             "is_cav": v in vehicles}
+            for v in env.road.vehicles
+        ],
+    }
+    video = workbook = None
+    with ExitStack() as resources:
+        if args.video:
+            import imageio.v2 as imageio
+            fps = env.config["simulation_frequency"] / (
+                env.config["simulation_frequency"] // env.config["policy_frequency"])
+            video = resources.enter_context(imageio.get_writer(str(directory / "trajectory.mp4"), fps=fps))
+        if args.xlsx:
+            from openpyxl import Workbook
+            workbook = Workbook()
+            workbook.remove(workbook.active)
+            resources.callback(workbook.save, directory / "trajectory.xlsx")
+        log = resources.enter_context((directory / "calls.jsonl").open("w", encoding="utf-8"))
+
+        def write_event(event):
+            log.write(json.dumps(dict(step=report["steps"], **event)) + "\n")
+            log.flush()
+
+        record_frame(env, video, workbook)
+        while args.max_steps is None or report["steps"] < args.max_steps:
+            try:
+                actions = choose_actions(env, client, args.negotiation == "on", memory, write_event)
+            except InvalidReply as exc:
+                report.update(outcome="invalid_reply", error=str(exc))
+                break
+            except (URLError, TimeoutError, OSError, RuntimeError, KeyError, ValueError) as exc:
+                report.update(outcome="execution_error", error=f"{type(exc).__name__}: {exc}")
+                break
+            _, _, done, _ = env.step(actions, env)
+            log.write(json.dumps({"stage": "applied", "step": report["steps"], "actions": actions}) + "\n")
+            log.flush()
+            report["steps"] += 1
+            for vehicle in env.road.vehicles:
+                if not hasattr(vehicle, "id"):
+                    vehicle.id = next_id
+                    next_id += 1
+            record_frame(env, video, workbook)
+            arrivals.update(v.id for v, destination in destinations.items()
+                            if v.lane_index[1] == destination and env.has_arrived(v))
+            crashes = [v.id for v in vehicles if v.crashed]
+            if crashes:
+                report.update(outcome="collision", crashed_vehicle_ids=crashes)
+                break
+            if done:
+                if len(arrivals) == len(vehicles):
+                    outcome = "success"
+                elif args.scene == "highway":
+                    outcome = "highway_completed"
+                elif any(not v.on_road for v in vehicles) and env.config["offroad_terminal"]:
+                    outcome = "offroad"
+                else:
+                    outcome = "environment_terminal_without_all_arrivals"
+                report["outcome"] = outcome
+                break
+        if report["outcome"] == "running":
+            report["outcome"] = "step_limit"
+    report["arrived_vehicle_ids"] = sorted(arrivals)
+    report["simulated_seconds"] = env.time / env.config["simulation_frequency"]
+    return report
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    if args.video:
+        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    import gym
+    import highway_env  # Registers the local environments.
+
+    client = LocalQwen(args.port, args.timeout, args.max_tokens)
+    client.preflight()
+    settings = dict(vars(args), model=MODEL, temperature=0)
+    root = Path(__file__).resolve().parent
+    git = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                         capture_output=True, text=True)
+    settings["git_commit"] = git.stdout.strip() if git.returncode == 0 else None
+    status = subprocess.run(["git", "-C", str(root), "status", "--porcelain"],
+                            capture_output=True, text=True)
+    settings["git_dirty"] = bool(status.stdout.strip()) if status.returncode == 0 else None
+    args.output_dir.mkdir(parents=True, exist_ok=False)
+    write_json(args.output_dir / "run.json", settings)
+    results = []
+    for seed in args.seed:
+        directory = args.output_dir / f"seed-{seed}"
+        directory.mkdir()
+        name, config = SCENES[args.scene]
+        env = gym.make(name, config=dict(config, offscreen_rendering=True)).unwrapped
+        try:
+            report = run_episode(env, client, args, seed, directory)
+        except Exception as exc:
+            report = {"seed": seed, "outcome": "execution_error",
+                      "error": f"{type(exc).__name__}: {exc}"}
+        finally:
+            env.close()
+        write_json(directory / "result.json", report)
+        results.append(report)
+        write_json(args.output_dir / "summary.json", [
+            {key: value for key, value in result.items() if key != "initial_vehicles"}
+            for result in results
+        ])
+        print(f"seed {seed}: {report['outcome']}", flush=True)
+        if args.memory == "on" and report["outcome"] in ("invalid_reply", "execution_error"):
+            break
+    return int(any(result["outcome"] in ("invalid_reply", "execution_error") for result in results))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

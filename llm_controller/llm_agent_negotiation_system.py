@@ -1,6 +1,5 @@
 from llm_controller.prompt_llm import *
 from llm_controller.Scenario_description import Scenario
-from openai import OpenAI
 import numpy as np
 import highway_env
 import json
@@ -137,20 +136,8 @@ class LlmAgent_negotiation_module():
         ref_list = np.column_stack((ref_x_list, ref_y_list))
         return ref_list
 
-    def send_to_chatgpt(self, env, conflict):
-        # Implement your LLM interaction here (similar to LlmAgent_action_module)
-        # This method sends the scenario description to LLM and retrieves the suggested action
-        proxy_url = "http://127.0.0.1:7890"
-        import httpx
-        http_client = httpx.Client(proxies={"http://": proxy_url, "https://": proxy_url})
-
-        client = OpenAI(api_key=api_key,  # put your api key here
-                        base_url="https://api.openai.com/v1",
-                        http_client=http_client)
-
+    def describe_conflicts(self, env, conflict):
         conflicting_vehicles_info = []
-        conflict = self.detect_conflicts(env)
-        print(conflict)
 
         scene_name = self.get_scene_name(env)
         if scene_name == 'intersection':
@@ -172,7 +159,18 @@ class LlmAgent_negotiation_module():
                              'vehicle_j': vehicle_j_info, 'vehicle_j speed': vehicle_j_info.speed,
                              'vehicle_j distance to conflict': conflict[vehicle_j_info][vehicle_i_info]})
 
-        conflicting_info = "\n".join(
+        return conflicting_vehicles_info
+
+    def negotiation_prompt(self, groups):
+        return (
+            "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n"
+            f"{self.format_conflicts(groups)}\n\n"
+            "For each conflict, decide which vehicle should pass first and which should pass later to ensure safety:\n"
+        )
+
+    @staticmethod
+    def format_conflicts(conflicting_vehicles_info):
+        return "\n".join(
             [f"- Vehicle i: {conflict_group['vehicle_i']}, Vehicle i Speed: {conflict_group['vehicle_i speed']} m/s, "
              f"Vehicle i distance to conflict point: {conflict_group['vehicle_i distance to conflict']} meters, "
              f"- Vehicle j: {conflict_group['vehicle_j']}, Vehicle j Speed: {conflict_group['vehicle_j speed']} m/s, "
@@ -180,11 +178,20 @@ class LlmAgent_negotiation_module():
              for conflict_group in conflicting_vehicles_info]
         )
 
-        # print(conflicting_info)
-        prompt = (
-            "You are simulating as a traffic police officer overseeing traffic conflicts. Here are the current conflict scenarios:\n"
-            f"{conflicting_info}\n\n"
-            "For each conflict, decide which vehicle should pass first and which should pass later to ensure safety:\n"
+    def send_to_chatgpt(self, env, conflict):
+        # Implement your LLM interaction here (similar to LlmAgent_action_module)
+        # This method sends the scenario description to LLM and retrieves the suggested action
+        proxy_url = "http://127.0.0.1:7890"
+        from openai import OpenAI
+        import httpx
+        http_client = httpx.Client(proxies={"http://": proxy_url, "https://": proxy_url})
+
+        client = OpenAI(api_key=api_key,  # put your api key here
+                        base_url="https://api.openai.com/v1",
+                        http_client=http_client)
+
+        conflicting_vehicles_info = self.describe_conflicts(env, conflict)
+        prompt = self.negotiation_prompt(conflicting_vehicles_info) + (
             "Output your answer in the following format:\n"
             "```\n"
             "Final Answer: \n"
