@@ -1,0 +1,130 @@
+"""Replay archived intersection decisions without contacting a model."""
+import argparse
+import json
+from pathlib import Path
+import sys
+import tarfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import gym
+import highway_env
+from llm_controller.llm_agent_negotiation_system import LlmAgent_negotiation_module
+
+
+def vehicle_state(vehicle, controlled):
+    return dict(id=vehicle.id, position=list(map(float, vehicle.position)),
+                heading=float(vehicle.heading), speed=float(vehicle.speed),
+                lane=vehicle.lane_index, route=vehicle.route, is_cav=vehicle in controlled)
+
+
+def load_case(archive, mode, episode):
+    with tarfile.open(archive, "r:gz") as bundle:
+        suffix = f"/negotiation-{mode}/episode-{episode}/result.json"
+        result, = (member for member in bundle.getmembers() if member.name.endswith(suffix))
+        record = json.load(bundle.extractfile(result))
+        calls = [json.loads(line) for line in bundle.extractfile(
+            result.name.rsplit("/", 1)[0] + "/calls.jsonl")]
+    return record, calls
+
+
+def trace_pair(env, pair):
+    by_id = {v.id: v for v in env.controlled_vehicles}
+    coordinator = LlmAgent_negotiation_module(env)
+    directions = []
+    for first, second in (pair, pair[::-1]):
+        trace = dict(first=first, second=second)
+        trace["detected"], _ = coordinator.is_conflict(env, by_id[first], by_id[second], trace=trace)
+        directions.append(trace)
+    return dict(vehicles=[vehicle_state(by_id[i], env.controlled_vehicles) for i in pair],
+                directions=directions, paired=all(d["detected"] for d in directions))
+
+
+def replay(archive, mode, episode, pair, window, stop_on_arrivals):
+    record, calls = load_case(archive, mode, episode)
+    actions = [event for event in calls if event["stage"] == "applied"]
+    negotiations = {event["step"]: event for event in calls if event["stage"] == "negotiation"}
+    if [event["step"] for event in actions] != list(range(record["steps"])):
+        raise ValueError("Archived actions are incomplete or out of order")
+    env = gym.make("intersection-multi-agent-v0", config=record["environment_config"]).unwrapped
+    try:
+        env.reset(is_training=False, testing_seeds=record["reset_seed"])
+        controlled = tuple(env.controlled_vehicles)
+        initial = [vehicle_state(v, controlled) for v in env.road.vehicles]
+        if json.loads(json.dumps(initial)) != record["initial_vehicles"]:
+            raise ValueError("Initial state differs from archive; replay stopped")
+        destinations = {vehicle: vehicle.route[-1][1] for vehicle in controlled}
+        report = dict(mode=mode, episode=episode, reset_seed=record["reset_seed"],
+                      archived_outcome=record["outcome"], pair_trace=[], arrival_ticks={},
+                      collision=None, stop_on_all_arrivals=stop_on_arrivals)
+        if stop_on_arrivals:
+            env.track_destination_arrivals(destinations)
+        original_road_step = env.road.step
+
+        def observe_tick(dt):
+            original_road_step(dt)
+            tick = env.time + 1
+            crashed = [v.id for v in controlled if v.crashed]
+            if crashed:
+                if report["collision"] is None:
+                    report["collision"] = dict(tick=tick, vehicle_ids=crashed)
+                return
+            for vehicle, destination in destinations.items():
+                if vehicle.lane_index[1] == destination and env.has_arrived(vehicle):
+                    report["arrival_ticks"].setdefault(vehicle.id, tick)
+
+        env.road.step = observe_tick
+        next_id = len(env.road.vehicles)
+        completed = 0
+        done = False
+        for event in actions:
+            step = event["step"]
+            if pair and window[0] <= step <= window[1]:
+                trace = trace_pair(env, pair)
+                logged = negotiations[step]
+                trace.update(step=step, archived_pairs=logged.get("pairs", []),
+                             archived_skipped=logged.get("skipped"))
+                if mode == "on":
+                    archived = any({int(label.rsplit("#", 1)[1]) for label in labels} == set(pair)
+                                   for labels in trace["archived_pairs"])
+                    if archived != trace["paired"]:
+                        raise ValueError(f"Replayed detector and archived pairs differ at step {step}")
+                report["pair_trace"].append(trace)
+            for vehicle in controlled:
+                vehicle.speed = min(vehicle.speed, 5)
+            _, _, done, _ = env.step(tuple(event["actions"]), env)
+            completed += 1
+            for vehicle in env.road.vehicles:
+                if not hasattr(vehicle, "id"):
+                    vehicle.id = next_id
+                    next_id += 1
+            if done:
+                break
+        if not stop_on_arrivals:
+            crashed = (report["collision"] or {}).get("vehicle_ids", [])
+            archived_crashes = record.get("crashed_vehicle_ids", [])
+            archived_ticks = round(record["simulated_seconds"] * env.config["simulation_frequency"])
+            if completed != record["steps"] or env.time != archived_ticks or crashed != archived_crashes:
+                raise ValueError("Terminal step, tick or collision IDs differ from archive")
+        report.update(steps=completed, ticks=env.time, terminal=bool(done),
+                      all_arrival_tick=max(report["arrival_ticks"].values())
+                      if len(report["arrival_ticks"]) == len(controlled) else None)
+        return report
+    finally:
+        env.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--mode", choices=("on", "off"), required=True)
+    parser.add_argument("--episode", type=int, required=True)
+    parser.add_argument("--pair", nargs=2, type=int)
+    parser.add_argument("--window", nargs=2, type=int, default=(38, 44))
+    parser.add_argument("--stop-on-all-arrivals", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(replay(args.archive, args.mode, args.episode,
+                            args.pair, args.window, args.stop_on_all_arrivals), indent=2))
+
+
+if __name__ == "__main__":
+    main()

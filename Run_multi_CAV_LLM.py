@@ -27,7 +27,10 @@ def parse_args(argv=None):
     parser.add_argument("--negotiation", choices=("on", "off"), default="on")
     parser.add_argument("--memory", choices=("on", "off"), default="off")
     parser.add_argument("--memory-dir", type=Path)
-    parser.add_argument("--seed", nargs="+", type=int, default=[0])
+    resets = parser.add_mutually_exclusive_group()
+    resets.add_argument("--seed", nargs="+", type=int)
+    resets.add_argument("--episodes", type=int,
+                        help="Reuse one environment and call env.reset() once per episode")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--video", action="store_true")
     parser.add_argument("--xlsx", action="store_true")
@@ -35,9 +38,18 @@ def parse_args(argv=None):
     parser.add_argument("--timeout", type=float, default=120)
     parser.add_argument("--max-tokens", type=int, default=256)
     parser.add_argument("--max-steps", type=int)
+    parser.add_argument("--stop-on-all-arrivals", action="store_true",
+                        help="End intersection episodes at the first tick all CAVs have reached their destinations")
     args = parser.parse_args(argv)
-    if len(set(args.seed)) != len(args.seed) or any(not 0 <= seed < 2**32 for seed in args.seed):
+    if args.episodes is None and args.seed is None:
+        args.seed = [0]
+    if args.seed is not None and (len(set(args.seed)) != len(args.seed)
+                                  or any(not 0 <= seed < 2**32 for seed in args.seed)):
         parser.error("--seed requires distinct unsigned 32-bit integers")
+    if args.episodes is not None and args.episodes <= 0:
+        parser.error("--episodes must be positive")
+    if args.stop_on_all_arrivals and args.scene != "intersection":
+        parser.error("--stop-on-all-arrivals is only supported for intersection")
     if not 1 <= args.port <= 65535 or not math.isfinite(args.timeout) or args.timeout <= 0 or args.max_tokens <= 0:
         parser.error("Invalid model port, timeout or token limit")
     if args.max_steps is not None and args.max_steps <= 0:
@@ -72,12 +84,17 @@ def record_frame(env, video, workbook):
 def run_episode(env, client, args, seed, directory):
     from llm_controller.reproduction import choose_actions
 
-    env.reset(is_training=False, testing_seeds=seed)
+    if seed is None:
+        env.reset()
+    else:
+        env.reset(is_training=False, testing_seeds=seed)
     vehicles = tuple(env.controlled_vehicles)
     if not vehicles or any(vehicle not in env.road.vehicles for vehicle in vehicles):
         raise RuntimeError("A controlled vehicle is missing from the initialized road")
     destinations = {vehicle: vehicle.route[-1][1] for vehicle in vehicles if vehicle.route}
     arrivals = set()
+    if args.stop_on_all_arrivals:
+        env.track_destination_arrivals(destinations)
     next_id = len(env.road.vehicles)
     memory = None
     if args.memory == "on":
@@ -129,8 +146,11 @@ def run_episode(env, client, args, seed, directory):
                     vehicle.id = next_id
                     next_id += 1
             record_frame(env, video, workbook)
-            arrivals.update(v.id for v, destination in destinations.items()
-                            if v.lane_index[1] == destination and env.has_arrived(v))
+            if args.stop_on_all_arrivals:
+                arrivals.update(env.destination_arrival_ticks)
+            else:
+                arrivals.update(v.id for v, destination in destinations.items()
+                                if v.lane_index[1] == destination and env.has_arrived(v))
             crashes = [v.id for v in vehicles if v.crashed]
             if crashes:
                 report.update(outcome="collision", crashed_vehicle_ids=crashes)
@@ -149,6 +169,9 @@ def run_episode(env, client, args, seed, directory):
         if report["outcome"] == "running":
             report["outcome"] = "step_limit"
     report["arrived_vehicle_ids"] = sorted(arrivals)
+    if args.stop_on_all_arrivals:
+        report["arrival_ticks"] = env.destination_arrival_ticks
+        report["arrived_vehicle_ids"] = sorted(env.destination_arrival_ticks)
     report["simulated_seconds"] = env.time / env.config["simulation_frequency"]
     return report
 
@@ -173,27 +196,39 @@ def main(argv=None):
     args.output_dir.mkdir(parents=True, exist_ok=False)
     write_json(args.output_dir / "run.json", settings)
     results = []
-    for seed in args.seed:
-        directory = args.output_dir / f"seed-{seed}"
-        directory.mkdir()
-        name, config = SCENES[args.scene]
-        env = gym.make(name, config=dict(config, offscreen_rendering=True)).unwrapped
-        try:
-            report = run_episode(env, client, args, seed, directory)
-        except Exception as exc:
-            report = {"seed": seed, "outcome": "execution_error",
-                      "error": f"{type(exc).__name__}: {exc}"}
-        finally:
-            env.close()
-        write_json(directory / "result.json", report)
-        results.append(report)
-        write_json(args.output_dir / "summary.json", [
-            {key: value for key, value in result.items() if key != "initial_vehicles"}
-            for result in results
-        ])
-        print(f"seed {seed}: {report['outcome']}", flush=True)
-        if args.memory == "on" and report["outcome"] in ("invalid_reply", "execution_error"):
-            break
+    name, config = SCENES[args.scene]
+    seeds = args.seed if args.episodes is None else [None] * args.episodes
+    with ExitStack() as batch_resources:
+        shared_env = None
+        if args.episodes is not None:
+            shared_env = gym.make(name, config=dict(config, offscreen_rendering=True)).unwrapped
+            batch_resources.callback(shared_env.close)
+        for episode, seed in enumerate(seeds):
+            label = f"episode-{episode}" if seed is None else f"seed-{seed}"
+            directory = args.output_dir / label
+            directory.mkdir()
+            with ExitStack() as episode_resources:
+                env = shared_env
+                if env is None:
+                    env = gym.make(name, config=dict(config, offscreen_rendering=True)).unwrapped
+                    episode_resources.callback(env.close)
+                reset_seed = env.seed if seed is None else seed
+                try:
+                    report = run_episode(env, client, args, seed, directory)
+                except Exception as exc:
+                    report = {"seed": seed, "outcome": "execution_error",
+                              "error": f"{type(exc).__name__}: {exc}"}
+            if seed is None:
+                report.update(episode=episode, reset_seed=reset_seed)
+            write_json(directory / "result.json", report)
+            results.append(report)
+            write_json(args.output_dir / "summary.json", [
+                {key: value for key, value in result.items() if key != "initial_vehicles"}
+                for result in results
+            ])
+            print(f"{label.replace('-', ' ', 1)}: {report['outcome']}", flush=True)
+            if args.memory == "on" and report["outcome"] in ("invalid_reply", "execution_error"):
+                break
     return int(any(result["outcome"] in ("invalid_reply", "execution_error") for result in results))
 
 

@@ -59,13 +59,18 @@ class LlmAgent_negotiation_module():
             conflicts.append(dict(zip(conflict_with_i, distance_with_i)))
         return dict(zip(vehicles, conflicts))  # to search if conflict: inter in detect_conflicts(env)[ego] == Ture; to get the distance of ego to the conflict point with inter: detect_conflicts(env)[ego][inter]
 
-    def is_conflict(self, env, vehicle_i, vehicle_j):
+    def is_conflict(self, env, vehicle_i, vehicle_j, trace=None):
         # Implement your conflict detection logic
         route_i = self.record_route_xy(env, vehicle_i)
         route_j = self.record_route_xy(env, vehicle_j)
+        if trace is not None:
+            trace.update(route_samples=[len(route_i), len(route_j)],
+                         different_lanes=vehicle_i.lane_index != vehicle_j.lane_index)
         if len(route_i) != 0 and len(route_j) != 0 and vehicle_i.lane_index != vehicle_j.lane_index:
             points_distance_between_routes = [np.min((route_i[point, 0] - route_j[:, 0]) ** 2 + (route_i[point, 1] - route_j[:, 1]) ** 2) for point in range(len(route_i))]
             distance_between_routes = np.min(points_distance_between_routes)  # 两个轨迹线的距离
+            if trace is not None:
+                trace["minimum_sample_separation_m"] = float(np.sqrt(distance_between_routes))
             if distance_between_routes < 1:
                 # conflict_point_index = np.argmin(points_distance_between_routes)
                 conflict_point_index = np.where(np.array(points_distance_between_routes) < 1)[0][0]  # first element < 1
@@ -90,6 +95,16 @@ class LlmAgent_negotiation_module():
                     reaction_range = 120
                 else:
                     raise ValueError('no such scenario')
+                if trace is not None:
+                    trace.update(
+                        conflict_points=[conflict_point_position.tolist(),
+                                         vehicle_j_conflict_point_position.tolist()],
+                        distances_to_conflict=[float(distance_to_conflict_point),
+                                               float(vehicle_j_to_conflict_point)],
+                        reaction_range=reaction_range,
+                        ahead_margins=[float(vehicle_i_distance_to_destination - vehicle_i_conflict_point_distance_to_destination),
+                                       float(vehicle_j_distance_to_destination - vehicle_j_conflict_point_distance_to_destination)],
+                    )
                 if (distance_to_conflict_point < reaction_range and vehicle_j_to_conflict_point < reaction_range) and vehicle_i_distance_to_destination > vehicle_i_conflict_point_distance_to_destination and vehicle_j_distance_to_destination > vehicle_j_conflict_point_distance_to_destination:
                     return True, distance_to_conflict_point
                 else:

@@ -95,10 +95,24 @@ class IntersectionEnv(AbstractEnv):
                 if (vehicle not in self.controlled_vehicles) and (vehicle.crashed):  # 选择背景车进行判定
                     self.road.vehicles.remove(vehicle)  #  背景车之间如果发生碰撞，直接删除该背景车
 
+    def track_destination_arrivals(self, destinations):
+        if set(destinations) != set(self.controlled_vehicles):
+            raise ValueError("Each controlled vehicle must have a destination")
+        self._tracked_destinations = destinations
+        self.destination_arrival_ticks = {}
+
     def _is_terminal(self) -> bool:
         self.crashed_and_clean()
-        return any(vehicle.crashed for vehicle in self.controlled_vehicles) \
-               or all(self.has_arrived(vehicle) for vehicle in self.controlled_vehicles) \
+        if any(vehicle.crashed for vehicle in self.controlled_vehicles):
+            return True
+        if self._tracked_destinations is None:
+            all_arrived = all(self.has_arrived(vehicle) for vehicle in self.controlled_vehicles)
+        else:
+            for vehicle, destination in self._tracked_destinations.items():
+                if vehicle.lane_index[1] == destination and self.has_arrived(vehicle):
+                    self.destination_arrival_ticks.setdefault(vehicle.id, self.time)
+            all_arrived = len(self.destination_arrival_ticks) == len(self.controlled_vehicles)
+        return all_arrived \
                or self.steps >= self.config["duration"] * self.config["policy_frequency"]-1 \
                or (self.config["offroad_terminal"] and not self.vehicle.on_road)
 
@@ -115,6 +129,8 @@ class IntersectionEnv(AbstractEnv):
         return info
 
     def _reset(self, num_CAV=0) -> None:
+        self._tracked_destinations = None
+        self.destination_arrival_ticks = {}
         self._make_road()
         self._make_vehicles(self.config["initial_vehicle_count"])
 
