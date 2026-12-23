@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gym
 import highway_env
 from llm_controller.llm_agent_negotiation_system import LlmAgent_negotiation_module
+from validation.conflict_clearance import ClearanceAudit
 
 
 def vehicle_state(vehicle, controlled):
@@ -39,7 +40,7 @@ def trace_pair(env, pair):
                 directions=directions, paired=all(d["detected"] for d in directions))
 
 
-def replay(archive, mode, episode, pair, window, stop_on_arrivals):
+def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clearance=False):
     record, calls = load_case(archive, mode, episode)
     actions = [event for event in calls if event["stage"] == "applied"]
     negotiations = {event["step"]: event for event in calls if event["stage"] == "negotiation"}
@@ -76,10 +77,31 @@ def replay(archive, mode, episode, pair, window, stop_on_arrivals):
         next_id = len(env.road.vehicles)
         completed = 0
         done = False
+        clearance = None
+        if compare_clearance:
+            by_id = {vehicle.id: vehicle for vehicle in controlled}
+            compared_vehicles = [by_id[vehicle_id] for vehicle_id in pair]
+            coordinator = LlmAgent_negotiation_module(env)
+            report["clearance_activated_step"] = None
         for event in actions:
             step = event["step"]
+            if compare_clearance:
+                if clearance is None and any(
+                    {int(label.rsplit("#", 1)[1]) for label in labels} == set(pair)
+                    for labels in negotiations[step].get("pairs", [])
+                ):
+                    clearance = ClearanceAudit(
+                        [coordinator.record_route_xy(env, v) for v in compared_vehicles],
+                        [(v.LENGTH, v.WIDTH) for v in compared_vehicles],
+                    )
+                    report["clearance_activated_step"] = step
+                candidate = (clearance.observe([v.position for v in compared_vehicles])
+                             if clearance is not None else
+                             {"paired": False, "reason": "awaiting_original_pair"})
             if pair and window[0] <= step <= window[1]:
                 trace = trace_pair(env, pair)
+                if compare_clearance:
+                    trace["clearance_candidate"] = candidate
                 logged = negotiations[step]
                 trace.update(step=step, archived_pairs=logged.get("pairs", []),
                              archived_skipped=logged.get("skipped"))
@@ -121,9 +143,15 @@ def main():
     parser.add_argument("--pair", nargs=2, type=int)
     parser.add_argument("--window", nargs=2, type=int, default=(38, 44))
     parser.add_argument("--stop-on-all-arrivals", action="store_true")
+    parser.add_argument("--compare-clearance", action="store_true",
+                        help="Compare archived ON pairs with a frozen-route occupancy candidate")
     args = parser.parse_args()
+    if args.compare_clearance and (args.mode != "on" or not args.pair
+                                   or args.pair[0] == args.pair[1]):
+        parser.error("--compare-clearance requires --mode on and two distinct vehicle IDs")
     print(json.dumps(replay(args.archive, args.mode, args.episode,
-                            args.pair, args.window, args.stop_on_all_arrivals), indent=2))
+                            args.pair, args.window, args.stop_on_all_arrivals,
+                            args.compare_clearance), indent=2))
 
 
 if __name__ == "__main__":
