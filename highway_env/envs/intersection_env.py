@@ -95,11 +95,12 @@ class IntersectionEnv(AbstractEnv):
                 if (vehicle not in self.controlled_vehicles) and (vehicle.crashed):  # 选择背景车进行判定
                     self.road.vehicles.remove(vehicle)  #  背景车之间如果发生碰撞，直接删除该背景车
 
-    def track_destination_arrivals(self, destinations):
+    def track_destination_arrivals(self, destinations, depart_arrived=False):
         if set(destinations) != set(self.controlled_vehicles):
             raise ValueError("Each controlled vehicle must have a destination")
         self._tracked_destinations = destinations
         self.destination_arrival_ticks = {}
+        self._depart_arrived = depart_arrived
 
     def _is_terminal(self) -> bool:
         self.crashed_and_clean()
@@ -109,8 +110,20 @@ class IntersectionEnv(AbstractEnv):
             all_arrived = all(self.has_arrived(vehicle) for vehicle in self.controlled_vehicles)
         else:
             for vehicle, destination in self._tracked_destinations.items():
+                if vehicle.id in self.departure_ticks:
+                    continue
                 if vehicle.lane_index[1] == destination and self.has_arrived(vehicle):
                     self.destination_arrival_ticks.setdefault(vehicle.id, self.time)
+                    if self._depart_arrived and not hasattr(vehicle, "departure_lane_index"):
+                        vehicle.departure_lane_index = vehicle.lane_index
+                departure_lane = getattr(vehicle, "departure_lane_index", None)
+                if departure_lane is not None:
+                    lane = self.road.network.get_lane(departure_lane)
+                    longitudinal, _ = lane.local_coordinates(vehicle.position)
+                    # Bound the rear-most point for any heading using the body diagonal.
+                    if longitudinal >= lane.length + np.hypot(vehicle.LENGTH, vehicle.WIDTH) / 2:
+                        self.road.vehicles.remove(vehicle)
+                        self.departure_ticks[vehicle.id] = self.time
             all_arrived = len(self.destination_arrival_ticks) == len(self.controlled_vehicles)
         return all_arrived \
                or self.steps >= self.config["duration"] * self.config["policy_frequency"]-1 \
@@ -130,7 +143,9 @@ class IntersectionEnv(AbstractEnv):
 
     def _reset(self, num_CAV=0) -> None:
         self._tracked_destinations = None
+        self._depart_arrived = False
         self.destination_arrival_ticks = {}
+        self.departure_ticks = {}
         self._make_road()
         self._make_vehicles(self.config["initial_vehicle_count"])
 

@@ -104,6 +104,10 @@ class ControlledVehicle(Vehicle):
 
     def follow_road(self) -> None:
         """At the end of a lane, automatically switch to a next one."""
+        departure_lane = getattr(self, "departure_lane_index", None)
+        if departure_lane is not None:
+            self.target_lane_index = departure_lane
+            return
         if self.road.network.get_lane(self.target_lane_index).after_end(self.position):
             self.target_lane_index = self.road.network.next_lane(self.target_lane_index,
                                                                  route=self.route,

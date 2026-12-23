@@ -34,6 +34,13 @@ def choose_actions(env, client, centralized, memory, write_event, active_pairs=N
     vehicles = tuple(env.controlled_vehicles)
     coordinator = LlmAgent_negotiation_module(env)
     agent = LlmAgent_action_module(env)
+    departed = getattr(env, "departure_ticks", {})
+    if departed:
+        coordinator.controlled_vehicles = [v for v in vehicles if v.id not in departed]
+        if active_pairs is not None:
+            for pair in tuple(active_pairs):
+                if any(v.id in departed for v in pair):
+                    del active_pairs[pair]
     groups = coordinator.describe_conflicts(env, coordinator.detect_conflicts(env))
     if active_pairs is not None:
         from .conflict_clearance import retain_conflicts
@@ -62,6 +69,9 @@ def choose_actions(env, client, centralized, memory, write_event, active_pairs=N
     for vehicle, controller in zip(vehicles, env.action_type.agents_action_types):
         if controller.controlled_vehicle is not vehicle:
             raise RuntimeError("Action controller vehicle mismatch")
+        if vehicle.id in departed:
+            results.append(controller.actions_indexes["IDLE"])
+            continue
         vehicle.speed = min(vehicle.speed, 5 if agent.get_scene_name(env) == "intersection" else 20)
         orders = agent.transfer_negotiation_prompts_to_results(vehicle, bridge)
         scenario = agent.prompt_engineer(vehicle, env.road, env, orders, groups)

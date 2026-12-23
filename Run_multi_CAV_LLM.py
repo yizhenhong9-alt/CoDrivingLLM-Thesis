@@ -42,6 +42,8 @@ def parse_args(argv=None):
     parser.add_argument("--max-steps", type=int)
     parser.add_argument("--stop-on-all-arrivals", action="store_true",
                         help="End intersection episodes at the first tick all CAVs have reached their destinations")
+    parser.add_argument("--depart-arrived", action="store_true",
+                        help="Let arrived intersection CAVs leave through their assigned exit")
     args = parser.parse_args(argv)
     if args.conflict_rule == "clearance" and args.scene != "intersection":
         parser.error("--conflict-rule clearance is only supported for intersection")
@@ -54,6 +56,8 @@ def parse_args(argv=None):
         parser.error("--episodes must be positive")
     if args.stop_on_all_arrivals and args.scene != "intersection":
         parser.error("--stop-on-all-arrivals is only supported for intersection")
+    if args.depart_arrived and not args.stop_on_all_arrivals:
+        parser.error("--depart-arrived requires --stop-on-all-arrivals")
     if not 1 <= args.port <= 65535 or not math.isfinite(args.timeout) or args.timeout <= 0 or args.max_tokens <= 0:
         parser.error("Invalid model port, timeout or token limit")
     if args.max_steps is not None and args.max_steps <= 0:
@@ -99,7 +103,7 @@ def run_episode(env, client, args, seed, directory):
     arrivals = set()
     active_pairs = {} if args.conflict_rule == "clearance" else None
     if args.stop_on_all_arrivals:
-        env.track_destination_arrivals(destinations)
+        env.track_destination_arrivals(destinations, depart_arrived=args.depart_arrived)
     next_id = len(env.road.vehicles)
     memory = None
     if args.memory == "on":
@@ -175,6 +179,8 @@ def run_episode(env, client, args, seed, directory):
         if report["outcome"] == "running":
             report["outcome"] = "step_limit"
     report["arrived_vehicle_ids"] = sorted(arrivals)
+    if args.depart_arrived:
+        report["departure_ticks"] = env.departure_ticks
     if args.stop_on_all_arrivals:
         report["arrival_ticks"] = env.destination_arrival_ticks
         report["arrived_vehicle_ids"] = sorted(env.destination_arrival_ticks)
