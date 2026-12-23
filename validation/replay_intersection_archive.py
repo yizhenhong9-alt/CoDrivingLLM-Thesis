@@ -19,6 +19,11 @@ def vehicle_state(vehicle, controlled):
 
 
 def load_case(archive, mode, episode):
+    if archive.is_dir():
+        with (archive / "result.json").open(encoding="utf-8") as stream:
+            record = json.load(stream)
+        with (archive / "calls.jsonl").open(encoding="utf-8") as stream:
+            return record, [json.loads(line) for line in stream]
     with tarfile.open(archive, "r:gz") as bundle:
         suffix = f"/negotiation-{mode}/episode-{episode}/result.json"
         result, = (member for member in bundle.getmembers() if member.name.endswith(suffix))
@@ -44,17 +49,20 @@ def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clear
     record, calls = load_case(archive, mode, episode)
     actions = [event for event in calls if event["stage"] == "applied"]
     negotiations = {event["step"]: event for event in calls if event["stage"] == "negotiation"}
+    retained = {event["step"]: {frozenset(pair["vehicle_ids"]) for pair in event["pairs"]}
+                for event in calls if event["stage"] == "retained_conflicts"}
     if [event["step"] for event in actions] != list(range(record["steps"])):
         raise ValueError("Archived actions are incomplete or out of order")
     env = gym.make("intersection-multi-agent-v0", config=record["environment_config"]).unwrapped
     try:
-        env.reset(is_training=False, testing_seeds=record["reset_seed"])
+        reset_seed = record.get("reset_seed", record.get("seed"))
+        env.reset(is_training=False, testing_seeds=reset_seed)
         controlled = tuple(env.controlled_vehicles)
         initial = [vehicle_state(v, controlled) for v in env.road.vehicles]
         if json.loads(json.dumps(initial)) != record["initial_vehicles"]:
             raise ValueError("Initial state differs from archive; replay stopped")
         destinations = {vehicle: vehicle.route[-1][1] for vehicle in controlled}
-        report = dict(mode=mode, episode=episode, reset_seed=record["reset_seed"],
+        report = dict(mode=mode, episode=episode, reset_seed=reset_seed,
                       archived_outcome=record["outcome"], pair_trace=[], arrival_ticks={},
                       collision=None, stop_on_all_arrivals=stop_on_arrivals)
         if stop_on_arrivals:
@@ -108,7 +116,11 @@ def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clear
                 if mode == "on":
                     archived = any({int(label.rsplit("#", 1)[1]) for label in labels} == set(pair)
                                    for labels in trace["archived_pairs"])
-                    if archived != trace["paired"]:
+                    was_retained = frozenset(pair) in retained.get(step, set())
+                    if was_retained and not archived:
+                        raise ValueError(f"Retained pair missing from archived negotiation at step {step}")
+                    trace["archived_retained"] = was_retained
+                    if (archived and not was_retained) != trace["paired"]:
                         raise ValueError(f"Replayed detector and archived pairs differ at step {step}")
                 report["pair_trace"].append(trace)
             for vehicle in controlled:
@@ -137,15 +149,17 @@ def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clear
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("archive", type=Path)
+    parser.add_argument("archive", type=Path, help="Tar archive or live seed output directory")
     parser.add_argument("--mode", choices=("on", "off"), required=True)
-    parser.add_argument("--episode", type=int, required=True)
+    parser.add_argument("--episode", type=int)
     parser.add_argument("--pair", nargs=2, type=int)
     parser.add_argument("--window", nargs=2, type=int, default=(38, 44))
     parser.add_argument("--stop-on-all-arrivals", action="store_true")
     parser.add_argument("--compare-clearance", action="store_true",
                         help="Compare archived ON pairs with a frozen-route occupancy candidate")
     args = parser.parse_args()
+    if not args.archive.is_dir() and args.episode is None:
+        parser.error("--episode is required for tar archives")
     if args.compare_clearance and (args.mode != "on" or not args.pair
                                    or args.pair[0] == args.pair[1]):
         parser.error("--compare-clearance requires --mode on and two distinct vehicle IDs")
