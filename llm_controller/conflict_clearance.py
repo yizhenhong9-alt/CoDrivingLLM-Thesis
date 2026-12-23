@@ -1,4 +1,4 @@
-"""Conservative, sampled vehicle occupancy for offline conflict audits."""
+"""Conservative, sampled vehicle occupancy for intersection experiments."""
 
 import numpy as np
 
@@ -56,3 +56,30 @@ class ClearanceAudit:
         return {"paired": not self.cleared, "progress_m": progress,
                 "occupancy_bounds_m": self.bounds,
                 "reason": "vehicle_cleared" if self.cleared else "shared_occupancy_not_cleared"}
+
+
+def retain_conflicts(env, coordinator, groups, active_pairs):
+    """Extend original pairs until the sampled occupancy region is cleared."""
+    original = {(g["vehicle_i"], g["vehicle_j"]): g for g in groups}
+    for pair in original:
+        if pair not in active_pairs:
+            active_pairs[pair] = ClearanceAudit(
+                [coordinator.record_route_xy(env, v) for v in pair],
+                [(v.LENGTH, v.WIDTH) for v in pair],
+            )
+    retained = []
+    for pair, audit in active_pairs.items():
+        candidate = audit.observe([v.position for v in pair])
+        if pair in original or not candidate["paired"]:
+            continue
+        first, second = pair
+        distances = [max(0.0, start - progress)
+                     for (start, _), progress in zip(audit.bounds, candidate["progress_m"])]
+        groups.append({
+            "vehicle_i": first, "vehicle_j": second,
+            "vehicle_i speed": first.speed, "vehicle_j speed": second.speed,
+            "vehicle_i distance to conflict": distances[0],
+            "vehicle_j distance to conflict": distances[1],
+        })
+        retained.append({"vehicle_ids": [first.id, second.id], **candidate})
+    return retained

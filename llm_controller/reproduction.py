@@ -30,11 +30,16 @@ def ask(client, write_event, stage, prompt, parse, **context):
         write_event(event)
 
 
-def choose_actions(env, client, centralized, memory, write_event):
+def choose_actions(env, client, centralized, memory, write_event, active_pairs=None):
     vehicles = tuple(env.controlled_vehicles)
     coordinator = LlmAgent_negotiation_module(env)
     agent = LlmAgent_action_module(env)
     groups = coordinator.describe_conflicts(env, coordinator.detect_conflicts(env))
+    if active_pairs is not None:
+        from .conflict_clearance import retain_conflicts
+        retained = retain_conflicts(env, coordinator, groups, active_pairs)
+        if retained:
+            write_event({"stage": "retained_conflicts", "pairs": retained})
     decisions = []
     if centralized and groups:
         pairs = [(label(group["vehicle_i"]), label(group["vehicle_j"])) for group in groups]

@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gym
 import highway_env
 from llm_controller.llm_agent_negotiation_system import LlmAgent_negotiation_module
-from validation.conflict_clearance import ClearanceAudit
+from llm_controller.conflict_clearance import ClearanceAudit
 
 
 def vehicle_state(vehicle, controlled):

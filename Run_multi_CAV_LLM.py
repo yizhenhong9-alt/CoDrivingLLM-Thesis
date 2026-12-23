@@ -25,6 +25,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scene", choices=SCENES, default="intersection")
     parser.add_argument("--negotiation", choices=("on", "off"), default="on")
+    parser.add_argument("--conflict-rule", choices=("original", "clearance"), default="original",
+                        help="Optionally retain detected intersection pairs until route occupancy clears")
     parser.add_argument("--memory", choices=("on", "off"), default="off")
     parser.add_argument("--memory-dir", type=Path)
     resets = parser.add_mutually_exclusive_group()
@@ -41,6 +43,8 @@ def parse_args(argv=None):
     parser.add_argument("--stop-on-all-arrivals", action="store_true",
                         help="End intersection episodes at the first tick all CAVs have reached their destinations")
     args = parser.parse_args(argv)
+    if args.conflict_rule == "clearance" and args.scene != "intersection":
+        parser.error("--conflict-rule clearance is only supported for intersection")
     if args.episodes is None and args.seed is None:
         args.seed = [0]
     if args.seed is not None and (len(set(args.seed)) != len(args.seed)
@@ -93,6 +97,7 @@ def run_episode(env, client, args, seed, directory):
         raise RuntimeError("A controlled vehicle is missing from the initialized road")
     destinations = {vehicle: vehicle.route[-1][1] for vehicle in vehicles if vehicle.route}
     arrivals = set()
+    active_pairs = {} if args.conflict_rule == "clearance" else None
     if args.stop_on_all_arrivals:
         env.track_destination_arrivals(destinations)
     next_id = len(env.road.vehicles)
@@ -130,7 +135,8 @@ def run_episode(env, client, args, seed, directory):
         record_frame(env, video, workbook)
         while args.max_steps is None or report["steps"] < args.max_steps:
             try:
-                actions = choose_actions(env, client, args.negotiation == "on", memory, write_event)
+                actions = choose_actions(env, client, args.negotiation == "on", memory, write_event,
+                                         active_pairs=active_pairs)
             except InvalidReply as exc:
                 report.update(outcome="invalid_reply", error=str(exc))
                 break
