@@ -31,7 +31,7 @@ def ask(client, write_event, stage, prompt, parse, **context):
 
 
 def choose_actions(env, client, centralized, memory, write_event, active_pairs=None,
-                   predict_missing_routes=False):
+                   predict_missing_routes=False, local_clearance=False):
     vehicles = tuple(env.controlled_vehicles)
     coordinator = LlmAgent_negotiation_module(env)
     agent = LlmAgent_action_module(env)
@@ -45,7 +45,7 @@ def choose_actions(env, client, centralized, memory, write_event, active_pairs=N
     groups = coordinator.describe_conflicts(env, coordinator.detect_conflicts(env))
     if active_pairs is not None:
         from .conflict_clearance import retain_conflicts
-        retained = retain_conflicts(env, coordinator, groups, active_pairs)
+        retained = retain_conflicts(env, coordinator, groups, active_pairs, local=local_clearance)
         if retained:
             write_event({"stage": "retained_conflicts", "pairs": retained})
     predictions = {}

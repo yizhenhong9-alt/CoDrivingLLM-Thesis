@@ -15,7 +15,7 @@ def route_progress(route, position):
     return float(starts[:-1][valid][segment] + fractions[segment] * lengths[valid][segment])
 
 
-def shared_occupancy(routes, dimensions):
+def shared_occupancy(routes, dimensions, shared_suffix=None):
     """Bound overlap by sweeping a circumscribed circle along each route."""
     first, second = routes
     radius = sum(np.hypot(length, width) / 2 for length, width in dimensions)
@@ -27,6 +27,10 @@ def shared_occupancy(routes, dimensions):
     for start in range(0, len(first), 128):
         delta = first[start:start + 128, None] - second[None, :]
         hits = np.einsum("ijk,ijk->ij", delta, delta) <= radius ** 2
+        if shared_suffix is not None:
+            # Keep mixed overlap near the merge, but hand shared-lane traffic
+            # after the merge to the following-vehicle assessment.
+            hits[max(0, shared_suffix[0] - start):, shared_suffix[1]:] = False
         hits_first[start:start + 128] = hits.any(axis=1)
         hits_second |= hits.any(axis=0)
     if not hits_first.any():
@@ -41,9 +45,10 @@ def shared_occupancy(routes, dimensions):
 
 
 class ClearanceAudit:
-    def __init__(self, routes, dimensions):
+    def __init__(self, routes, dimensions, shared_suffix=None):
         self.routes = tuple(np.asarray(route) for route in routes)
-        self.bounds = shared_occupancy(self.routes, dimensions)
+        self.bounds = shared_occupancy(self.routes, dimensions, shared_suffix)
+        self.shared_suffix = shared_suffix
         self.cleared = False
 
     def observe(self, positions):
@@ -58,15 +63,30 @@ class ClearanceAudit:
                 "reason": "vehicle_cleared" if self.cleared else "shared_occupancy_not_cleared"}
 
 
-def retain_conflicts(env, coordinator, groups, active_pairs):
+def make_clearance_audit(env, coordinator, pair, local=False):
+    routes = [coordinator.record_route_xy(env, v) for v in pair]
+    suffix_start = None
+    if local:
+        lane_routes = [list(v.route or ()) for v in pair]
+        shared_count = 0
+        for first, second in zip(*(reversed(route) for route in lane_routes)):
+            if first[:2] != second[:2]:
+                break
+            shared_count += 1
+        if shared_count:
+            suffix_start = [
+                sum(len(coordinator.get_lane_xy(env, lane)[0]) for lane in route[:-shared_count])
+                for route in lane_routes
+            ]
+    return ClearanceAudit(routes, [(v.LENGTH, v.WIDTH) for v in pair], suffix_start)
+
+
+def retain_conflicts(env, coordinator, groups, active_pairs, local=False):
     """Extend original pairs until the sampled occupancy region is cleared."""
     original = {(g["vehicle_i"], g["vehicle_j"]): g for g in groups}
     for pair in original:
         if pair not in active_pairs:
-            active_pairs[pair] = ClearanceAudit(
-                [coordinator.record_route_xy(env, v) for v in pair],
-                [(v.LENGTH, v.WIDTH) for v in pair],
-            )
+            active_pairs[pair] = make_clearance_audit(env, coordinator, pair, local=local)
     retained = []
     for pair, audit in active_pairs.items():
         candidate = audit.observe([v.position for v in pair])

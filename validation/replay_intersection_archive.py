@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import gym
 import highway_env
 from llm_controller.llm_agent_negotiation_system import LlmAgent_negotiation_module
-from llm_controller.conflict_clearance import ClearanceAudit
+from llm_controller.conflict_clearance import make_clearance_audit
 from llm_controller.short_horizon_conflicts import predict_pair
 
 
@@ -76,7 +76,7 @@ def describe_clearance_by_lane(env, coordinator, vehicles, clearance):
 
 
 def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clearance=False,
-           compare_short_horizon=False):
+           compare_short_horizon=False, compare_local_clearance=False):
     record, calls = load_case(archive, mode, episode)
     actions = [event for event in calls if event["stage"] == "applied"]
     negotiations = {event["step"]: event for event in calls if event["stage"] == "negotiation"}
@@ -145,20 +145,28 @@ def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clear
                     {int(label.rsplit("#", 1)[1]) for label in labels} == set(pair)
                     for labels in negotiations[step].get("pairs", [])
                 ):
-                    clearance = ClearanceAudit(
-                        [coordinator.record_route_xy(env, v) for v in compared_vehicles],
-                        [(v.LENGTH, v.WIDTH) for v in compared_vehicles],
-                    )
+                    clearance = make_clearance_audit(env, coordinator, compared_vehicles)
                     report["clearance_activated_step"] = step
                     report["clearance_by_lane"] = describe_clearance_by_lane(
                         env, coordinator, compared_vehicles, clearance)
+                    if compare_local_clearance:
+                        local_clearance = make_clearance_audit(
+                            env, coordinator, compared_vehicles, local=True)
+                        report["local_clearance_by_lane"] = describe_clearance_by_lane(
+                            env, coordinator, compared_vehicles, local_clearance)
+                        report["shared_suffix_sample_indices"] = local_clearance.shared_suffix
                 candidate = (clearance.observe([v.position for v in compared_vehicles])
                              if clearance is not None else
                              {"paired": False, "reason": "awaiting_original_pair"})
+                if compare_local_clearance:
+                    local_candidate = (local_clearance.observe([v.position for v in compared_vehicles])
+                                       if clearance is not None else candidate)
             if pair and window[0] <= step <= window[1]:
                 trace = trace_pair(env, pair)
                 if compare_clearance:
                     trace["clearance_candidate"] = candidate
+                if compare_local_clearance:
+                    trace["local_clearance_candidate"] = local_candidate
                 if compare_short_horizon:
                     trace["short_horizon_candidate"] = predict_pair(
                         env.road.network, pair_vehicles, env.config["simulation_frequency"])
@@ -211,9 +219,13 @@ def main():
     parser.add_argument("--stop-on-all-arrivals", action="store_true")
     parser.add_argument("--compare-clearance", action="store_true",
                         help="Compare archived ON pairs with a frozen-route occupancy candidate")
+    parser.add_argument("--compare-local-clearance", action="store_true",
+                        help="Compare full and local occupancy, excluding shared downstream lanes")
     parser.add_argument("--compare-short-horizon", action="store_true",
                         help="Audit local lane continuations and route changes without altering actions")
     args = parser.parse_args()
+    if args.compare_local_clearance:
+        args.compare_clearance = True
     if not args.archive.is_dir() and args.episode is None:
         parser.error("--episode is required for tar archives")
     if args.compare_clearance and (args.mode != "on" or not args.pair
@@ -223,7 +235,8 @@ def main():
         parser.error("--compare-short-horizon requires two distinct vehicle IDs")
     print(json.dumps(replay(args.archive, args.mode, args.episode,
                             args.pair, args.window, args.stop_on_all_arrivals,
-                            args.compare_clearance, args.compare_short_horizon), indent=2))
+                            args.compare_clearance, args.compare_short_horizon,
+                            args.compare_local_clearance), indent=2))
 
 
 if __name__ == "__main__":

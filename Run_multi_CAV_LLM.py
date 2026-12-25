@@ -27,7 +27,7 @@ def parse_args(argv=None):
     parser.add_argument("--negotiation", choices=("on", "off"), default="on")
     parser.add_argument("--predict-missing-routes", action="store_true",
                         help="Include short-horizon CAV conflicts when a planned route is missing")
-    parser.add_argument("--conflict-rule", choices=("original", "clearance"), default="original",
+    parser.add_argument("--conflict-rule", choices=("original", "clearance", "local-clearance"), default="original",
                         help="Optionally retain detected intersection pairs until route occupancy clears")
     parser.add_argument("--memory", choices=("on", "off"), default="off")
     parser.add_argument("--memory-dir", type=Path)
@@ -49,8 +49,8 @@ def parse_args(argv=None):
     args = parser.parse_args(argv)
     if args.predict_missing_routes and (args.scene != "intersection" or args.negotiation != "on"):
         parser.error("--predict-missing-routes requires intersection with negotiation on")
-    if args.conflict_rule == "clearance" and args.scene != "intersection":
-        parser.error("--conflict-rule clearance is only supported for intersection")
+    if args.conflict_rule != "original" and args.scene != "intersection":
+        parser.error("Clearance conflict rules are only supported for intersection")
     if args.episodes is None and args.seed is None:
         args.seed = [0]
     if args.seed is not None and (len(set(args.seed)) != len(args.seed)
@@ -105,7 +105,7 @@ def run_episode(env, client, args, seed, directory):
         raise RuntimeError("A controlled vehicle is missing from the initialized road")
     destinations = {vehicle: vehicle.route[-1][1] for vehicle in vehicles if vehicle.route}
     arrivals = set()
-    active_pairs = {} if args.conflict_rule == "clearance" else None
+    active_pairs = {} if args.conflict_rule != "original" else None
     if args.stop_on_all_arrivals:
         env.track_destination_arrivals(destinations, depart_arrived=args.depart_arrived)
     next_id = len(env.road.vehicles)
@@ -145,7 +145,8 @@ def run_episode(env, client, args, seed, directory):
             try:
                 actions = choose_actions(env, client, args.negotiation == "on", memory, write_event,
                                          active_pairs=active_pairs,
-                                         predict_missing_routes=args.predict_missing_routes)
+                                         predict_missing_routes=args.predict_missing_routes,
+                                         local_clearance=args.conflict_rule == "local-clearance")
             except InvalidReply as exc:
                 report.update(outcome="invalid_reply", error=str(exc))
                 break
