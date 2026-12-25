@@ -1,6 +1,7 @@
 """Replay archived intersection decisions without contacting a model."""
 import argparse
 import json
+import math
 from pathlib import Path
 import sys
 import tarfile
@@ -45,6 +46,33 @@ def trace_pair(env, pair):
         directions.append(trace)
     return dict(vehicles=[vehicle_state(by_id[i], env.controlled_vehicles) for i in pair],
                 directions=directions, paired=all(d["detected"] for d in directions))
+
+
+def describe_clearance_by_lane(env, coordinator, vehicles, clearance):
+    """Locate the frozen occupancy bounds on the actual sampled lane sequence."""
+    if clearance.bounds is None:
+        return []
+    routes = [list(vehicle.route or ()) for vehicle in vehicles]
+    lane_keys = [{tuple(index[:2]) for index in route} for route in routes]
+    shared = lane_keys[0] & lane_keys[1]
+    report = []
+    for vehicle, route, samples, (entry, exit_) in zip(
+            vehicles, routes, clearance.routes, clearance.bounds):
+        progress = [0.0]
+        for first, second in zip(samples, samples[1:]):
+            progress.append(progress[-1] + math.dist(first, second))
+        offset = 0
+        lanes = []
+        for index in route:
+            x, _ = coordinator.get_lane_xy(env, index)
+            end = offset + len(x)
+            lower, upper = progress[offset], progress[end - 1]
+            overlap = max(0.0, min(upper, exit_) - max(lower, entry))
+            lanes.append(dict(lane=index, shared=tuple(index[:2]) in shared,
+                              progress_m=[lower, upper], occupancy_overlap_m=overlap))
+            offset = end
+        report.append(dict(vehicle_id=vehicle.id, lanes=lanes))
+    return report
 
 
 def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clearance=False,
@@ -122,6 +150,8 @@ def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clear
                         [(v.LENGTH, v.WIDTH) for v in compared_vehicles],
                     )
                     report["clearance_activated_step"] = step
+                    report["clearance_by_lane"] = describe_clearance_by_lane(
+                        env, coordinator, compared_vehicles, clearance)
                 candidate = (clearance.observe([v.position for v in compared_vehicles])
                              if clearance is not None else
                              {"paired": False, "reason": "awaiting_original_pair"})
