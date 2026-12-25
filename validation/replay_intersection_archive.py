@@ -10,7 +10,7 @@ import gym
 import highway_env
 from llm_controller.llm_agent_negotiation_system import LlmAgent_negotiation_module
 from llm_controller.conflict_clearance import ClearanceAudit
-from validation.short_horizon_conflicts import predict_pair
+from llm_controller.short_horizon_conflicts import predict_pair
 
 
 def vehicle_state(vehicle, controlled):
@@ -54,6 +54,8 @@ def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clear
     negotiations = {event["step"]: event for event in calls if event["stage"] == "negotiation"}
     retained = {event["step"]: {frozenset(pair["vehicle_ids"]) for pair in event["pairs"]}
                 for event in calls if event["stage"] == "retained_conflicts"}
+    predicted = {event["step"]: {frozenset(pair["vehicle_ids"]) for pair in event["pairs"]}
+                 for event in calls if event["stage"] == "predicted_conflicts"}
     if [event["step"] for event in actions] != list(range(record["steps"])):
         raise ValueError("Archived actions are incomplete or out of order")
     env = gym.make("intersection-multi-agent-v0", config=record["environment_config"]).unwrapped
@@ -137,10 +139,12 @@ def replay(archive, mode, episode, pair, window, stop_on_arrivals, compare_clear
                     archived = any({int(label.rsplit("#", 1)[1]) for label in labels} == set(pair)
                                    for labels in trace["archived_pairs"])
                     was_retained = frozenset(pair) in retained.get(step, set())
-                    if was_retained and not archived:
+                    was_predicted = frozenset(pair) in predicted.get(step, set())
+                    if (was_retained or was_predicted) and not archived:
                         raise ValueError(f"Retained pair missing from archived negotiation at step {step}")
                     trace["archived_retained"] = was_retained
-                    if (archived and not was_retained) != trace["paired"]:
+                    trace["archived_predicted"] = was_predicted
+                    if (archived and not was_retained and not was_predicted) != trace["paired"]:
                         raise ValueError(f"Replayed detector and archived pairs differ at step {step}")
                 report["pair_trace"].append(trace)
             for vehicle in controlled:

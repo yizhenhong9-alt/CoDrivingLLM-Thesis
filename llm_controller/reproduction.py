@@ -30,7 +30,8 @@ def ask(client, write_event, stage, prompt, parse, **context):
         write_event(event)
 
 
-def choose_actions(env, client, centralized, memory, write_event, active_pairs=None):
+def choose_actions(env, client, centralized, memory, write_event, active_pairs=None,
+                   predict_missing_routes=False):
     vehicles = tuple(env.controlled_vehicles)
     coordinator = LlmAgent_negotiation_module(env)
     agent = LlmAgent_action_module(env)
@@ -47,10 +48,29 @@ def choose_actions(env, client, centralized, memory, write_event, active_pairs=N
         retained = retain_conflicts(env, coordinator, groups, active_pairs)
         if retained:
             write_event({"stage": "retained_conflicts", "pairs": retained})
+    predictions = {}
+    if predict_missing_routes:
+        from .short_horizon_conflicts import missing_route_conflicts
+        predictions = missing_route_conflicts(env, coordinator.controlled_vehicles, groups)
+        if predictions:
+            write_event({"stage": "predicted_conflicts", "pairs": [
+                dict(vehicle_ids=[v.id for v in pair], **result)
+                for pair, result in predictions.items()
+            ]})
+    descriptions = {
+        pair: (f"{label(pair[0])} and {label(pair[1])}: possible vehicle-body overlap "
+               f"in {result['first_overlap_s']:.2f} s in a 2 s constant-speed lane projection. "
+               "At least one vehicle has no remaining planned route.")
+        for pair, result in predictions.items()
+    }
     decisions = []
-    if centralized and groups:
+    if centralized and (groups or predictions):
         pairs = [(label(group["vehicle_i"]), label(group["vehicle_j"])) for group in groups]
-        prompt = coordinator.negotiation_prompt(groups) + (
+        pairs.extend(tuple(label(v) for v in pair) for pair in predictions)
+        prompt = coordinator.negotiation_prompt(groups)
+        if descriptions:
+            prompt += "Additional predicted conflict pairs (uncertain):\n" + "\n".join(descriptions.values()) + "\n"
+        prompt += (
             'Return only a JSON object with a "decisions" array. For each listed pair, '
             'include exactly one object with "first_vehicle" and "second_vehicle". '
             'Copy the vehicle labels exactly, without position coordinates.'
@@ -87,6 +107,11 @@ def choose_actions(env, client, centralized, memory, write_event, active_pairs=N
             )
         else:
             prompt = prompt.partition("Once you make a final decision")[0]
+            relevant = [description for pair, description in descriptions.items() if vehicle in pair]
+            if relevant:
+                prompt += ("\nAdditional predicted risks for your vehicle:\n" + "\n".join(relevant) +
+                           "\nThe preceding route-based safety assessment does not cover these predictions. "
+                           "Consider them and the passing-order advice when choosing your action.\n")
         action_ids = controller.actions_indexes
         prompt += 'Return only a JSON object with a "decision" string. Allowed actions: '
         prompt += ", ".join(sorted(action_ids, key=action_ids.get)) + "."

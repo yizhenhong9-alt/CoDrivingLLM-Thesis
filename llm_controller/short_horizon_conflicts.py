@@ -1,5 +1,7 @@
 """Audit time-aligned vehicle occupancy along local lane continuations."""
 
+from itertools import combinations
+
 import numpy as np
 
 
@@ -50,3 +52,15 @@ def predict_pair(network, vehicles, frequency, horizon=2.0):
             for v, lanes in zip(vehicles, (lanes_first, lanes_second))
         ],
     }
+
+
+def missing_route_conflicts(env, vehicles, groups):
+    existing = {frozenset((group["vehicle_i"], group["vehicle_j"])) for group in groups}
+    predictions = {}
+    for pair in combinations(vehicles, 2):
+        if all(v.route for v in pair) or frozenset(pair) in existing:
+            continue
+        result = predict_pair(env.road.network, pair, env.config["simulation_frequency"])
+        if result["paired"]:
+            predictions[pair] = result
+    return predictions
