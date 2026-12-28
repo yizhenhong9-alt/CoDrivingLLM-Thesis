@@ -25,6 +25,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scene", choices=SCENES, default="intersection")
     parser.add_argument("--negotiation", choices=("on", "off"), default="on")
+    parser.add_argument("--negotiation-format", choices=("strict", "author"), default="strict",
+                        help="Use strict JSON validation or the author's permissive extraction")
     parser.add_argument("--predict-missing-routes", action="store_true",
                         help="Include short-horizon CAV conflicts when a planned route is missing")
     parser.add_argument("--conflict-rule", choices=("original", "clearance", "local-clearance"), default="original",
@@ -47,6 +49,8 @@ def parse_args(argv=None):
     parser.add_argument("--depart-arrived", action="store_true",
                         help="Let arrived intersection CAVs leave through their assigned exit")
     args = parser.parse_args(argv)
+    if args.negotiation_format == "author" and args.negotiation != "on":
+        parser.error("--negotiation-format author requires negotiation on")
     if args.predict_missing_routes and (args.scene != "intersection" or args.negotiation != "on"):
         parser.error("--predict-missing-routes requires intersection with negotiation on")
     if args.conflict_rule != "original" and args.scene != "intersection":
@@ -146,7 +150,8 @@ def run_episode(env, client, args, seed, directory):
                 actions = choose_actions(env, client, args.negotiation == "on", memory, write_event,
                                          active_pairs=active_pairs,
                                          predict_missing_routes=args.predict_missing_routes,
-                                         local_clearance=args.conflict_rule == "local-clearance")
+                                         local_clearance=args.conflict_rule == "local-clearance",
+                                         author_negotiation=args.negotiation_format == "author")
             except InvalidReply as exc:
                 report.update(outcome="invalid_reply", error=str(exc))
                 break

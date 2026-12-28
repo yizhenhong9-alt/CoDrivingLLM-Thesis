@@ -31,7 +31,8 @@ def ask(client, write_event, stage, prompt, parse, **context):
 
 
 def choose_actions(env, client, centralized, memory, write_event, active_pairs=None,
-                   predict_missing_routes=False, local_clearance=False):
+                   predict_missing_routes=False, local_clearance=False,
+                   author_negotiation=False):
     vehicles = tuple(env.controlled_vehicles)
     coordinator = LlmAgent_negotiation_module(env)
     agent = LlmAgent_action_module(env)
@@ -64,19 +65,27 @@ def choose_actions(env, client, centralized, memory, write_event, active_pairs=N
         for pair, result in predictions.items()
     }
     decisions = []
-    if centralized and (groups or predictions):
+    author_reply = None
+    if centralized and (groups or predictions or author_negotiation):
         pairs = [(label(group["vehicle_i"]), label(group["vehicle_j"])) for group in groups]
         pairs.extend(tuple(label(v) for v in pair) for pair in predictions)
         prompt = coordinator.negotiation_prompt(groups)
         if descriptions:
             prompt += "Additional predicted conflict pairs (uncertain):\n" + "\n".join(descriptions.values()) + "\n"
-        prompt += (
-            'Return only a JSON object with a "decisions" array. For each listed pair, '
-            'include exactly one object with "first_vehicle" and "second_vehicle". '
-            'Copy the vehicle labels exactly, without position coordinates.'
-        )
-        decisions = ask(client, write_event, "negotiation", prompt,
-                        lambda reply: parse_orders(reply, pairs), pairs=pairs)
+        if author_negotiation:
+            from .author_negotiation import AUTHOR_SUFFIX, AUTHOR_PATTERN, coverage
+            author_reply = ask(client, write_event, "negotiation", prompt + AUTHOR_SUFFIX,
+                               str, pairs=pairs, negotiation_format="author")
+            write_event({"stage": "author_negotiation_coverage", **coverage(
+                AUTHOR_PATTERN.findall(author_reply), {tuple(sorted(pair)) for pair in pairs})})
+        else:
+            prompt += (
+                'Return only a JSON object with a "decisions" array. For each listed pair, '
+                'include exactly one object with "first_vehicle" and "second_vehicle". '
+                'Copy the vehicle labels exactly, without position coordinates.'
+            )
+            decisions = ask(client, write_event, "negotiation", prompt,
+                            lambda reply: parse_orders(reply, pairs), pairs=pairs)
     else:
         write_event({"stage": "negotiation", "skipped": "no_conflicts" if centralized else "disabled"})
 
@@ -85,6 +94,8 @@ def choose_actions(env, client, centralized, memory, write_event, active_pairs=N
         {"first_vehicle": item["first_vehicle"], "second_vehicle": item["second_vehicle"]}
         for item in decisions
     ]})
+    if author_reply is not None:
+        bridge = author_reply
     results = []
     for vehicle, controller in zip(vehicles, env.action_type.agents_action_types):
         if controller.controlled_vehicle is not vehicle:

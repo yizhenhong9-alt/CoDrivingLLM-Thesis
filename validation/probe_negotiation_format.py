@@ -1,29 +1,14 @@
 """Compare author and JSON negotiation prompts without applying any actions."""
 import argparse
-from collections import Counter
 import json
 from pathlib import Path
-import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from llm_controller.qwen import InvalidReply, LocalQwen, parse_orders
 
 
-# Exact template suffix and extraction pattern from CoDrivingLLM f9e71fe.
-AUTHOR_SUFFIX = (
-    "Output your answer in the following format:\n"
-    "```\n"
-    "Final Answer: \n"
-    '    "decisions": [\n'
-    '        {"first_vehicle": "<vehicle_i>", "second_vehicle": "<vehicle_j>"},\n'
-    '        {"first_vehicle": "<vehicle_i>", "second_vehicle": "<vehicle_j>"},\n'
-    "        ...\n"
-    "    ]\n"
-    "```\n"
-)
-LABEL = r"(MDPVehicle #[0-9]+|IDMVehicle #[0-9]+)"
-AUTHOR_PATTERN = re.compile(r'"first_vehicle": "' + LABEL + r'", "second_vehicle": "' + LABEL + '"')
+from llm_controller.author_negotiation import AUTHOR_PATTERN, AUTHOR_SUFFIX, coverage
 
 
 def load_case(path, step):
@@ -52,13 +37,6 @@ def author_messages(messages):
     # Match the author's colon in the final instruction, retaining all scenario text.
     head = head.rstrip(".:")
     return [dict(messages[0], content=head + ":\n" + AUTHOR_SUFFIX)]
-
-
-def coverage(orders, expected):
-    counts = Counter(tuple(sorted(pair)) for pair in orders)
-    return dict(missing=sorted(expected - counts.keys()),
-                unexpected=sorted(counts.keys() - expected),
-                duplicates=[pair for pair, count in sorted(counts.items()) if count > 1])
 
 
 def compare_parsers(reply, pairs):
