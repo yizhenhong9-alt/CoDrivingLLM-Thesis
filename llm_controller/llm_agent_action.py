@@ -1,15 +1,14 @@
 from .prompt_llm import *
 from .Scenario_description import Scenario
 import json
-from openai import OpenAI
 import numpy as np
 import gym
 import re
 
-api_key = "your key here"
 
 class LlmAgent_action_module():
-    def __init__(self, env):
+    def __init__(self, env, client=None):
+        self.client = client
         # self.env = env
         # self.action_space = self.env.action_space
         # self.observation_space = self.env.observation_space
@@ -43,7 +42,8 @@ class LlmAgent_action_module():
             prompt_info = self.prompt_engineer(ego_veh, env.road, env, negotiation_results, conflicting_info)  # prompt engineer
             # print("prompt_info:", prompt_info)
             llm_action = self.send_to_chatgpt(ego_veh, prompt_info, negotiation_results, memory)
-            # self.memory_update(memory, prompt_info, llm_action)  # active this line to restore new memory during interaction
+            if memory is not None:
+                self.memory_update(memory, prompt_info, llm_action)
             llm_actions.append(llm_action)
             print("llm_action:", llm_action, ego_veh, 'speed now:', ego_veh.speed)
         return llm_actions
@@ -56,25 +56,12 @@ class LlmAgent_action_module():
 
     def get_actions(self, env):
         scene_name = self.get_scene_name(env)
-        if scene_name == 'highway':
-            self.ACTIONS_ALL = {
-                0: 'LANE_LEFT',
-                1: 'IDLE',
-                2: 'LANE_RIGHT',
-                3: 'FASTER',
-                4: 'SLOWER'
-            }
-            self.is_intersection = False
-        elif scene_name == 'merge' or scene_name == 'intersection':
-            self.ACTIONS_ALL = {
-                1: 'IDLE',
-                3: 'FASTER',
-                4: 'SLOWER',
-            }
-            self.is_intersection = True
-        else:
-            self.ACTIONS_ALL = None
-            self.is_intersection = None
+        self.is_intersection = scene_name in ("merge", "intersection")
+        action_type = env.action_type
+        controllers = getattr(action_type, "agents_action_types", (action_type,))
+        self.ACTIONS_ALL = controllers[0].actions
+        if any(controller.actions != self.ACTIONS_ALL for controller in controllers):
+            raise ValueError("Controlled vehicles use different action mappings")
 
     def retrun_sce(self):
         return self.sce
@@ -138,14 +125,6 @@ class LlmAgent_action_module():
 
 
     def send_to_chatgpt(self, ego_veh, current_scenario, negotiation_results, memory):
-        proxy_url = "http://127.0.0.1:7890"
-        import httpx
-        http_client = httpx.Client(proxies={"http://": proxy_url, "https://": proxy_url})
-
-        client = OpenAI(api_key=api_key,  # put your api key here
-                        base_url="https://api.openai.com/v1",
-                        http_client=http_client)
-
         if self.is_intersection:
             message_prefix = self.pre_prompt.SYSTEM_MESSAGE_PREFIX_intersection
             traffic_rules = self.pre_prompt.get_traffic_rules(self.is_intersection)
@@ -156,8 +135,7 @@ class LlmAgent_action_module():
             decision_cautions = self.pre_prompt.get_decision_cautions()
         # action_name = ACTIONS_ALL.get(action_id, "Unknown Action")
         # action_description = ACTIONS_DESCRIPTION.get(action_id, "No description available")
-        # past_memory = self.relative_memory(memory, current_scenario)  # with this line to active memory retrivel, active line46 to build your own database before you output past memory
-        past_memory = ''
+        past_memory = self.relative_memory(memory, current_scenario) if memory is not None else ''
 
         prompt = (f"{message_prefix}"
                   f"You, the 'ego' car, are now driving. You have already driven for some seconds.\n"
@@ -177,16 +155,17 @@ class LlmAgent_action_module():
                   "Final Answer: \n"
                   "    \"decision\": {\"<ego car's decision, ONE of the available actions (decision have to be one of the following action!!!:  LANE_LEFT, IDLE, LANE_RIGHT, FASTER, SLOWER)>\"},\n"
                   "```\n")
-        completion = client.chat.completions.create(
-            model="gpt-4o-mini",  # "gpt-3.5-turbo-16k-0613" # "gpt-3.5-turbo-1106"(cheaper)
-            messages=[{"role": "system", "content": prompt},])
-
-        llm_response = completion.choices[0].message
-        decision_content = llm_response.content
+        decision_content = self.client.complete([{"role": "system", "content": prompt}], "action")
         llm_suggested_action = self.extract_decision(decision_content)
         print(f"llm action: {llm_suggested_action}")
 
         llm_action_id = self.get_action_id_from_name(llm_suggested_action, self.ACTIONS_ALL)
+        record = getattr(self.client, "record", None)
+        if record is not None:
+            record("action_parse", vehicle_id=ego_veh.id, decision=llm_suggested_action,
+                   action_id=llm_action_id)
+        if llm_action_id < 0:
+            raise ValueError(f"Author parser returned an unknown action for {ego_veh}: {decision_content!r}")
         llm_action = np.array([llm_action_id])
         return llm_action
 

@@ -132,6 +132,20 @@ class ContinuousAction(ActionType):
         self.last_action = action
 
 
+class SparseActionSpace(spaces.Space):
+    """Expose the simulator's existing nonconsecutive action IDs."""
+
+    def __init__(self, actions):
+        self.ids = tuple(actions)
+        super().__init__(shape=(), dtype=np.int64)
+
+    def sample(self):
+        return int(self.np_random.choice(self.ids))
+
+    def contains(self, value):
+        return isinstance(value, (int, np.integer)) and value in self.ids
+
+
 class DiscreteMetaAction(ActionType):
     """
     An discrete action space of meta-actions: lane changes, and cruise control set-point.
@@ -208,7 +222,9 @@ class DiscreteMetaAction(ActionType):
 
 
     def space(self) -> spaces.Space:
-        return spaces.Discrete(len(self.actions))
+        if set(self.actions) == set(range(len(self.actions))):
+            return spaces.Discrete(len(self.actions))
+        return SparseActionSpace(self.actions)
 
     @property
     def vehicle_class(self) -> Callable:
@@ -246,6 +262,8 @@ class MultiAgentAction(ActionType):
         if type(action) is not tuple:
             action = tuple(action)
         assert isinstance(action, tuple)
+        if len(action) != len(self.agents_action_types):
+            raise ValueError("Expected one action per controlled vehicle")
         for agent_action, action_type in zip(action, self.agents_action_types):
             action_type.act(agent_action)
 

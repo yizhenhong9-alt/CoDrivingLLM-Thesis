@@ -1,3 +1,4 @@
+from highway_env.vehicle.labels import vehicle_label, copy_vehicle_label
 from typing import Union, TYPE_CHECKING, Optional
 import numpy as np
 import pandas as pd
@@ -108,6 +109,9 @@ class Vehicle(object):
         :return: a new vehicle at the same dynamical state
         """
         v = cls(vehicle.road, vehicle.position, vehicle.heading, vehicle.speed)
+        if hasattr(vehicle, 'id'):
+            v.id = vehicle.id
+        copy_vehicle_label(vehicle, v)
         return v
 
     def act(self, action: Union[dict, str] = None) -> None:
@@ -260,7 +264,7 @@ class Vehicle(object):
         return d
 
     def __str__(self):
-        return "{} #{}: {}".format(self.__class__.__name__, id(self) % 1000, self.position)
+        return "{} #{}: {}".format(self.__class__.__name__, vehicle_label(self), self.position)
 
     def __repr__(self):
         return self.__str__()
