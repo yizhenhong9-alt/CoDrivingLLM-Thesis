@@ -49,7 +49,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 
 ### 記憶條件
 
-`--memory off` 不載入記憶套件。`--memory on` 使用 Thesis 的 Spark CPU MiniLM 服務與本地 Chroma。它將情境文字送到 Spark 的 `127.0.0.1`，無需 OpenAI 或 API 金鑰。個人模擬環境只需額外有 `chromadb==0.4.15`。向量是 `sentence-transformers/all-MiniLM-L6-v2` 的 384 維正規化向量，使用 cosine 檢索。
+`--memory off` 不載入記憶套件。`--memory on` 沿用 Thesis 的環境分工。模擬的 Python 3.8 自動啟動獨立 Chroma 子程序，由 `--memory-python` 指定已有 `chromadb==0.4.15` 的環境。兩個程序以匿名管道交換查詢與寫入，無需另開 Chroma HTTP 埠或在模擬環境安裝 Chroma。子程序使用既有的 Spark CPU MiniLM loopback 服務。向量是 `sentence-transformers/all-MiniLM-L6-v2` 的 384 維正規化向量，使用 cosine 檢索。
 
 沿用你自己的 Thesis `validation/serve_local_embedding.py` 服務。若尚未啟動，請在個人的 CPU embedding 環境中，提供已備妥的 MiniLM snapshot、全新的 runtime 目錄和自己的埠。服務啟動時使用的 `--query-schema` 值須與 Baseline 的 `--embedding-schema` 一致。
 
@@ -64,6 +64,7 @@ python validation/serve_local_embedding.py --snapshot "$MINILM_SNAPSHOT" \
 ~~~bash
 python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
   --port "$QWEN_PORT" --memory on --memory-dir "$HOME/codriving-memory/minilm-intersection-seed0" \
+  --memory-python /home/nclab/Yizhen/envs/memory-chroma0415-py312/bin/python \
   --embedding-port "$EMBEDDING_PORT" --embedding-schema "$EMBEDDING_SCHEMA" \
   --output-dir runs/qwen-intersection-seed0-memory-on
 ~~~
@@ -75,6 +76,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 - 本機 Gym 0.15.3、pandas 1.3.5、NumPy 1.24.4 下，三場景各通過一次 IDLE smoke。
 - 使用固定的協商空清單和 IDLE 回覆，三場景各通過一次作者 prompt 組裝、動作解析及模擬器推進。
 - 三場景各通過 `off`、`on` 的固定回覆測試。`off` 沒有建立資料庫。`on` 用本機 HTTP 模擬 MiniLM 回覆，搭配實際 Chroma 驗證逐車寫入、檢索回填、資料庫重開與 schema 不符時拒絕載入。
+- 雙程序接點另以模擬 MiniLM HTTP 回覆和實際 Chroma 驗證，包含持久化重開、HNSW／Exact Cosine 紀錄回傳及子程序正常結束。模擬端程序未匯入 Chroma。
 - Merge 的 `merge_env_v1.py` 已逐位元組核對，與作者公開提交一致。
 - Python AST 核對兩個代理的 prompt 組裝及原有解析函式，與作者一致。
 - 尚未上傳 Spark，也尚未驗證真實 Qwen 回覆或完整 episode。
@@ -88,7 +90,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 ~~~diff
 --- Author/Run_multi_CAV_LLM.py
 +++ Baseline/Run_multi_CAV_LLM.py
-@@ -1,104 +1,198 @@
+@@ -1,104 +1,208 @@
 -from llm_controller.llm_agent_action import *
 -from llm_controller.llm_agent_negotiation_system import *  # system perspective negotiation
 -from llm_controller.memory import DrivingMemory
@@ -100,14 +102,11 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +import json
  import os
 -import shutil
-+from contextlib import ExitStack
-+from pathlib import Path
- 
+-
 -def open_excel(i):
 -    file_dir = './llm_controller/excel/' + '/'
 -    file_name = file_dir + str(i) + '.xlsx'
-+from llm_controller.qwen import MODEL, LocalQwen
- 
+-
 -    if not os.path.exists(file_dir):
 -        os.makedirs(file_dir)
 -    workbook = openpyxl.Workbook()
@@ -150,21 +149,8 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 -# env = gym.make('merge-multi-agent-v0', config=config)
 -env = gym.make('intersection-multi-agent-v0')
 -# env = gym.make('highway-v0')
-+SCENES = {
-+    "intersection": ("intersection-multi-agent-v0", {}),
-+    "merge": ("merge-multi-agent-v0", {
-+        "simulation_frequency": 20, "policy_frequency": 5, "duration": 40,
-+    }),
-+    "highway": ("highway-v0", {
-+        "action": {
-+            "type": "MultiAgentAction",
-+            "action_config": {"type": "DiscreteMetaAction"},
-+        },
-+        "action_masking": False,
-+    }),
-+}
- 
- 
+-
+-
 -for i in range(100):
 -    video_path = './llm_controller/video/' + str(i) + '.mp4'  
 -    writer = imageio.get_writer(video_path, fps=30) 
@@ -185,6 +171,53 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 -        llm_agent = LlmAgent_action_module(env)  
 -        sce = llm_agent.retrun_sce()  # sce data
 -        llm_actions = llm_agent.llm_controller_run(env, negotiation_prompt, conflicting_info, env.controlled_vehicles, memory)  # negotiation results from upper layer and conflict info which stores distance speed
+-
+-
+-        action = [item for sublist in llm_actions for item in sublist]  # [[1], [3]]->[1, 3]
+-
+-        for veh in env.controlled_vehicles:
+-            print(veh, veh.speed)
+-
+-        obs, global_reward, terminated, info = env.step(tuple(action), env)
+-        env.render()
+-        print("llm_actions:", action)
+-        print("global_reward_llm:", global_reward)
+-
+-        frame = env.render('rgb_array')
+-        writer.append_data(frame)
+-
+-        workbook = write_data(workbook, env, t)
+-        workbook.save(file_name)
+-        t += 1
+-
+-        # action = [1,3,1,3]  # env.action_space.sample()
+-        # obs, reward, terminated, info = env.step(tuple(action), env)
+-        # print(action)
+-        # print(terminated, info)
+-        env.render()
+-    writer.close()
+-    print(i)
+-
++from contextlib import ExitStack
++from pathlib import Path
++
++from llm_controller.qwen import MODEL, LocalQwen
++
++SCENES = {
++    "intersection": ("intersection-multi-agent-v0", {}),
++    "merge": ("merge-multi-agent-v0", {
++        "simulation_frequency": 20, "policy_frequency": 5, "duration": 40,
++    }),
++    "highway": ("highway-v0", {
++        "action": {
++            "type": "MultiAgentAction",
++            "action_config": {"type": "DiscreteMetaAction"},
++        },
++        "action_masking": False,
++    }),
++}
++
++
 +def arguments(argv=None):
 +    parser = argparse.ArgumentParser(description=__doc__)
 +    parser.add_argument("--scene", choices=SCENES, default="intersection")
@@ -198,6 +231,8 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +                        help="Enable the author's retrieval and online memory updates")
 +    parser.add_argument("--memory-dir", type=Path,
 +                        help="Private Chroma directory for this scene and memory experiment")
++    parser.add_argument("--memory-python", type=Path,
++                        help="Python executable in the separate Chroma environment")
 +    parser.add_argument("--output-dir", type=Path, required=True)
 +    parser.add_argument("--embedding-port", type=int,
 +                        help="Port of your Spark loopback CPU MiniLM service")
@@ -218,19 +253,20 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +    if not args.smoke and (args.port is None or not 1 <= args.port <= 65535):
 +        parser.error("model runs require the port of your Spark loopback endpoint")
 +    if args.memory == "on":
-+        if (args.smoke or args.memory_dir is None or not args.embedding_schema
++        if (args.smoke or args.memory_dir is None or args.memory_python is None
++                or not args.embedding_schema
 +                or args.embedding_port is None or not 1 <= args.embedding_port <= 65535):
-+            parser.error("--memory on requires a model run, --memory-dir, --embedding-port and --embedding-schema")
-+    elif any(value is not None for value in (args.memory_dir, args.embedding_port, args.embedding_schema)):
-+        parser.error("Memory directory and embedding options require --memory on")
++            parser.error("--memory on requires --memory-dir, --memory-python, --embedding-port and --embedding-schema")
++    elif any(value is not None for value in (args.memory_dir, args.memory_python,
++                                             args.embedding_port, args.embedding_schema)):
++        parser.error("Memory directory, worker and embedding options require --memory on")
 +    if args.stop_on_all_arrivals and args.scene == "highway":
 +        parser.error("Highway has no author destination-arrival predicate")
 +    if args.audit_memory and args.memory != "on":
 +        parser.error("--audit-memory requires --memory on")
 +    return args
- 
- 
--        action = [item for sublist in llm_actions for item in sublist]  # [[1], [3]]->[1, 3]
++
++
 +def road_state(env):
 +    return [{"id": getattr(v, "id", None), "label": str(v).split(":")[0],
 +             "controlled": v in env.controlled_vehicles,
@@ -238,20 +274,12 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +             "lane": v.lane_index, "route": getattr(v, "route", None),
 +             "crashed": bool(v.crashed)}
 +            for v in env.road.vehicles]
- 
--        for veh in env.controlled_vehicles:
--            print(veh, veh.speed)
- 
--        obs, global_reward, terminated, info = env.step(tuple(action), env)
--        env.render()
--        print("llm_actions:", action)
--        print("global_reward_llm:", global_reward)
++
++
 +def run_episode(env, args, client, seed, folder, memory=None):
 +    from llm_controller.llm_agent_action import LlmAgent_action_module
 +    from llm_controller.llm_agent_negotiation_system import LlmAgent_negotiation_module
- 
--        frame = env.render('rgb_array')
--        writer.append_data(frame)
++
 +    env.reset(is_training=False, testing_seeds=seed)
 +    vehicles = tuple(env.controlled_vehicles)
 +    destinations = {v: v.route[-1][1] for v in vehicles if getattr(v, "route", None)}
@@ -259,21 +287,11 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +    collisions = set()
 +    with ExitStack() as stack:
 +        log = stack.enter_context((folder / "events.jsonl").open("x", encoding="utf-8"))
- 
--        workbook = write_data(workbook, env, t)
--        workbook.save(file_name)
--        t += 1
++
 +        def record(event, **fields):
 +            print(json.dumps({"event": event, **fields}, ensure_ascii=False, default=str),
 +                  file=log, flush=True)
- 
--        # action = [1,3,1,3]  # env.action_space.sample()
--        # obs, reward, terminated, info = env.step(tuple(action), env)
--        # print(action)
--        # print(terminated, info)
--        env.render()
--    writer.close()
--    print(i)
++
 +        writer = None
 +        if args.video:
 +            import imageio.v2 as imageio
@@ -284,6 +302,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +            memory.audit_record = record if args.audit_memory else None
 +        record("episode_start", seed=seed, scene=args.scene, memory=args.memory, smoke=args.smoke,
 +               memory_dir=str(args.memory_dir.resolve()) if memory is not None else None,
++               memory_python=str(args.memory_python.absolute()) if memory is not None else None,
 +               embedding_manifest=memory.embedding_manifest if memory is not None else None,
 +               model=MODEL if client else None, max_tokens=args.max_tokens,
 +               stop_on_all_arrivals=args.stop_on_all_arrivals,
@@ -344,7 +363,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +                client.record = None
 +            if memory is not None:
 +                memory.audit_record = None
- 
++
 +
 +def main(argv=None):
 +    args = arguments(argv)
@@ -364,16 +383,21 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +    try:
 +        memory = None
 +        if args.memory == "on":
-+            from llm_controller.memory import DrivingMemory
-+            memory = DrivingMemory(
-+                env, args.memory_dir.resolve(), embedding_port=args.embedding_port,
++            from llm_controller.memory_client import MemoryClient
++            memory = MemoryClient(
++                args.memory_python.absolute(), env.spec.id, args.memory_dir.resolve(),
++                embedding_port=args.embedding_port,
 +                embedding_schema=args.embedding_schema)
 +        for episode in range(args.episodes):
 +            folder = args.output_dir / f"episode-{episode:03d}"
 +            folder.mkdir()
 +            run_episode(env, args, client, args.seed + episode, folder, memory)
 +    finally:
-+        env.close()
++        try:
++            if memory is not None:
++                memory.close()
++        finally:
++            env.close()
 +
 +
 +if __name__ == "__main__":
@@ -1094,6 +1118,146 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +                "comments": comments,
 +            }],
 +        )
+~~~
+
+### `llm_controller/memory_client.py`
+
+~~~diff
+--- Author/llm_controller/memory_client.py
++++ Baseline/llm_controller/memory_client.py
+@@ -0,0 +1,73 @@
++"""Private subprocess bridge from the simulator to the Chroma environment."""
++import json
++import queue
++import subprocess
++import threading
++from pathlib import Path
++
++
++class MemoryClient:
++    def __init__(self, python, scene, directory, *, embedding_port, embedding_schema):
++        root = Path(__file__).resolve().parents[1]
++        self.audit_record = None
++        self.responses = queue.Queue()
++        self.process = subprocess.Popen(
++            [str(python), "-B", "-u", "-m", "llm_controller.memory_worker",
++             scene, str(directory), str(embedding_port), embedding_schema],
++            cwd=str(root), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++            encoding="utf-8",
++        )
++        self.reader = threading.Thread(target=self._read, daemon=True)
++        self.reader.start()
++        try:
++            self.embedding_manifest = self._response()["result"]
++        except BaseException:
++            self.close()
++            raise
++
++    def _read(self):
++        try:
++            for line in self.process.stdout:
++                self.responses.put(line)
++        finally:
++            self.responses.put(None)
++
++    def _response(self):
++        try:
++            line = self.responses.get(timeout=60)
++        except queue.Empty:
++            raise RuntimeError("Chroma worker timed out; a pending write may have been applied") from None
++        if line is None:
++            raise RuntimeError("Chroma worker exited before replying")
++        response = json.loads(line)
++        if "error" in response:
++            raise RuntimeError(f"Chroma worker: {response['error']}")
++        return response
++
++    def _call(self, operation, args):
++        request = dict(operation=operation, args=args, audit=self.audit_record is not None)
++        self.process.stdin.write(json.dumps(request, ensure_ascii=True) + "\n")
++        self.process.stdin.flush()
++        response = self._response()
++        if self.audit_record is not None:
++            for event, fields in response["audit"]:
++                self.audit_record(event, **fields)
++        return response["result"]
++
++    def retrieveMemory(self, query_scenario, top_k=5):
++        return self._call("retrieve", (query_scenario, top_k))
++
++    def addMemory(self, sce_descrip, human_question, negotiation, action, comments):
++        return self._call("add", (sce_descrip, human_question, negotiation, action, comments))
++
++    def close(self):
++        try:
++            self.process.stdin.close()
++        finally:
++            try:
++                self.process.wait(timeout=5)
++            except subprocess.TimeoutExpired:
++                self.process.kill()
++                self.process.wait()
++            self.reader.join()
++            self.process.stdout.close()
+~~~
+
+### `llm_controller/memory_worker.py`
+
+~~~diff
+--- Author/llm_controller/memory_worker.py
++++ Baseline/llm_controller/memory_worker.py
+@@ -0,0 +1,51 @@
++"""Run the Baseline Chroma store under the dedicated memory interpreter."""
++import json
++import sys
++from contextlib import redirect_stdout
++from types import SimpleNamespace
++
++
++def serve():
++    protocol = sys.stdout
++
++    def reply(**fields):
++        print(json.dumps(fields, ensure_ascii=True, allow_nan=False), file=protocol, flush=True)
++
++    with redirect_stdout(sys.stderr):
++        try:
++            import chromadb
++            from .memory import DrivingMemory
++
++            if chromadb.__version__ != "0.4.15":
++                raise RuntimeError(f"Expected chromadb 0.4.15, got {chromadb.__version__}")
++            scene, directory, port, schema = sys.argv[1:]
++            store = DrivingMemory(SimpleNamespace(spec=SimpleNamespace(id=scene)), directory,
++                                  embedding_port=int(port), embedding_schema=schema)
++        except Exception as error:
++            reply(error=f"{type(error).__name__}: {error}")
++            return 1
++        reply(result=store.embedding_manifest)
++        for line in sys.stdin:
++            try:
++                request = json.loads(line)
++                audit = []
++                operation = request["operation"]
++                if operation == "retrieve":
++                    store.audit_record = (
++                        (lambda event, **fields: audit.append([event, fields]))
++                        if request["audit"] else None
++                    )
++                    result = store.retrieveMemory(*request["args"])
++                elif operation == "add":
++                    result = store.addMemory(*request["args"])
++                else:
++                    raise ValueError(f"Unknown memory operation: {operation}")
++                reply(result=result, audit=audit)
++            except Exception as error:
++                reply(error=f"{type(error).__name__}: {error}")
++                return 1
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(serve())
 ~~~
 
 ### `llm_controller/prompt_llm.py`

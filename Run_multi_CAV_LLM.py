@@ -35,6 +35,8 @@ def arguments(argv=None):
                         help="Enable the author's retrieval and online memory updates")
     parser.add_argument("--memory-dir", type=Path,
                         help="Private Chroma directory for this scene and memory experiment")
+    parser.add_argument("--memory-python", type=Path,
+                        help="Python executable in the separate Chroma environment")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--embedding-port", type=int,
                         help="Port of your Spark loopback CPU MiniLM service")
@@ -55,11 +57,13 @@ def arguments(argv=None):
     if not args.smoke and (args.port is None or not 1 <= args.port <= 65535):
         parser.error("model runs require the port of your Spark loopback endpoint")
     if args.memory == "on":
-        if (args.smoke or args.memory_dir is None or not args.embedding_schema
+        if (args.smoke or args.memory_dir is None or args.memory_python is None
+                or not args.embedding_schema
                 or args.embedding_port is None or not 1 <= args.embedding_port <= 65535):
-            parser.error("--memory on requires a model run, --memory-dir, --embedding-port and --embedding-schema")
-    elif any(value is not None for value in (args.memory_dir, args.embedding_port, args.embedding_schema)):
-        parser.error("Memory directory and embedding options require --memory on")
+            parser.error("--memory on requires --memory-dir, --memory-python, --embedding-port and --embedding-schema")
+    elif any(value is not None for value in (args.memory_dir, args.memory_python,
+                                             args.embedding_port, args.embedding_schema)):
+        parser.error("Memory directory, worker and embedding options require --memory on")
     if args.stop_on_all_arrivals and args.scene == "highway":
         parser.error("Highway has no author destination-arrival predicate")
     if args.audit_memory and args.memory != "on":
@@ -102,6 +106,7 @@ def run_episode(env, args, client, seed, folder, memory=None):
             memory.audit_record = record if args.audit_memory else None
         record("episode_start", seed=seed, scene=args.scene, memory=args.memory, smoke=args.smoke,
                memory_dir=str(args.memory_dir.resolve()) if memory is not None else None,
+               memory_python=str(args.memory_python.absolute()) if memory is not None else None,
                embedding_manifest=memory.embedding_manifest if memory is not None else None,
                model=MODEL if client else None, max_tokens=args.max_tokens,
                stop_on_all_arrivals=args.stop_on_all_arrivals,
@@ -182,16 +187,21 @@ def main(argv=None):
     try:
         memory = None
         if args.memory == "on":
-            from llm_controller.memory import DrivingMemory
-            memory = DrivingMemory(
-                env, args.memory_dir.resolve(), embedding_port=args.embedding_port,
+            from llm_controller.memory_client import MemoryClient
+            memory = MemoryClient(
+                args.memory_python.absolute(), env.spec.id, args.memory_dir.resolve(),
+                embedding_port=args.embedding_port,
                 embedding_schema=args.embedding_schema)
         for episode in range(args.episodes):
             folder = args.output_dir / f"episode-{episode:03d}"
             folder.mkdir()
             run_episode(env, args, client, args.seed + episode, folder, memory)
     finally:
-        env.close()
+        try:
+            if memory is not None:
+                memory.close()
+        finally:
+            env.close()
 
 
 if __name__ == "__main__":
