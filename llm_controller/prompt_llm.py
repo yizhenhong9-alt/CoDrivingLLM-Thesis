@@ -270,11 +270,11 @@ class getLaneInvolvedCar:
             return None, rearingCar, f"{rearingCar} is driving on {laneID} which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
         elif leadingCarIdx != -1 and rearingCarIdx == -1:
             leadingCar = laneVehicles[leadingCarIdx]
-            return leadingCar, None, f"{leadingCar} is driving at {round(leadingCar.speed, 1)}m/s on {laneID} which is the same lane as you are driving, and it's driving in front of the ego car for {round(distance[leadingCarIdx], 2)} meters. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
+            return leadingCar, None, f"{leadingCar} is driving at {round(leadingCar.speed, 1)}m/s on {laneID} which is the same lane as you are driving, and it's driving in front of the ego car for {round(abs(leading_distance), 2)} meters. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
         else:
             rearingCar = laneVehicles[rearingCarIdx]
             leadingCar = laneVehicles[leadingCarIdx]
-            return leadingCar, rearingCar, f"{leadingCar} and {rearingCar} are driving on {laneID} which is the same lane as you are driving, and {leadingCar} is driving at {round(leadingCar.speed, 1)}m/s in front of the ego car for {round(distance[leadingCarIdx], 2)} meters, while {rearingCar} is driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
+            return leadingCar, rearingCar, f"{leadingCar} and {rearingCar} are driving on {laneID} which is the same lane as you are driving, and {leadingCar} is driving at {round(leadingCar.speed, 1)}m/s in front of the ego car for {round(abs(leading_distance), 2)} meters, while {rearingCar} is driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
 
 
 class isChangeLaneConflictWithCar:
@@ -578,24 +578,23 @@ def check_safety_in_current_lane(toolModels, lane_cars_id, availabel_lane, ego_v
     acceleration_tool = next((tool for tool in toolModels if isinstance(tool, isAccelerationConflictWithCar)), None)
     keep_speed_tool = next((tool for tool in toolModels if isinstance(tool, isKeepSpeedConflictWithCar)), None)
     deceleration_tool = next((tool for tool in toolModels if isinstance(tool, isDecelerationSafe)), None)
-    currentLaneID = availabel_lane['currentLaneID']
-    current_lane_ca = lane_cars_id[currentLaneID]
-    current_lane_car_id = None
-    for key, value in current_lane_ca.items():
-        if value is not None:
-            current_lane_car_id = value #IDMVehicle #456: [173.94198546   0.        ]
-            leading_or_rearing = key #'rearingCar'
+    neighbors = lane_cars_id[availabel_lane['currentLaneID']]
+    leading_car = neighbors['leadingCar']
+    trailing_car = neighbors['rearingCar']
+    keep_speed_checks = []
+    if leading_car is not None:
+        safety_analysis['acceleration_conflict'] = acceleration_tool.inference(leading_car, ego_veh)
+        keep_speed_checks.append(("Front vehicle", keep_speed_tool.inference(leading_car, ego_veh)))
+    if trailing_car is not None:
+        safety_analysis['deceleration_conflict'] = deceleration_tool.inference(trailing_car, ego_veh)
+        keep_speed_checks.append(("Rear vehicle", keep_speed_tool.inference(trailing_car, ego_veh)))
 
-    # current_lane_car_id = lane_and_car_ids['current_lane']['car_id']
-
-    if current_lane_car_id:
-        # Check for conflicts if there is a car in the current lane
-        if leading_or_rearing == "leadingCar":  # if there is leading vehicle for ego
-            safety_analysis['acceleration_conflict'] = acceleration_tool.inference(current_lane_car_id, ego_veh)
-        if leading_or_rearing == "rearingCar" or leading_or_rearing == "leadingCar":
-            safety_analysis['keep_speed_conflict'] = keep_speed_tool.inference(current_lane_car_id, ego_veh)
-        if leading_or_rearing == "rearingCar":  # if there is rearing vehicle for ego
-            safety_analysis['deceleration_conflict'] = deceleration_tool.inference(current_lane_car_id, ego_veh)
+    if len(keep_speed_checks) == 1:
+        safety_analysis['keep_speed_conflict'] = keep_speed_checks[0][1]
+    elif keep_speed_checks:
+        safety_analysis['keep_speed_conflict'] = "\n".join(
+            f"  {role}: {assessment}" for role, assessment in keep_speed_checks
+        )
 
     return safety_analysis
 

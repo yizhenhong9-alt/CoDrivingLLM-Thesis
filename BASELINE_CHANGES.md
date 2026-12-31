@@ -83,6 +83,12 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 
 ## 完整修改前後差異
 
+### 同車道提示修正
+
+- 加速使用前車，減速使用後車。維持速度分別評估前後車，兩車都在時在同一個提示欄位保留並標示各自的結論。
+- 前車提示使用原有終點距離差的大小，避免寫成「前方負距離」。前後車分類和 TTC 計算公式在這次仍沿用原值。
+- 本機回放 Merge off 第 37 步及 Merge on 第 21 步，確認 prompt 會列出正的前方距離、前車加速檢查，以及各自的維持速度評估。第 37 步的前車維持速度依舊被原 TTC 門檻判為安全。
+
 ### JSON Schema 對照模式
 
 `--output-mode author` 為原格式，也是預設。`--output-mode schema` 在 vLLM 請求傳入 `response_format.type=json_schema`，並在收到回覆後做本機驗證。
@@ -630,6 +636,46 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
  
      def __repr__(self):
          return self.__str__()
+~~~
+
+### `highway_env/vehicle/labels.py`
+
+~~~diff
+--- Author/highway_env/vehicle/labels.py
++++ Baseline/highway_env/vehicle/labels.py
+@@ -0,0 +1,32 @@
++"""Episode-local display labels; independent of simulation IDs and policy state."""
++
++LABEL_VERSION = 'M25-modulo1000-unique'
++
++
++def vehicle_label(vehicle):
++    """Keep the legacy remainder unless occupied; reserve a stable unused label.
++
++    One namespace is shared by all vehicle classes on a road. Reservations are
++    never released during that road's lifetime. No simulator RNG is consumed.
++    """
++    if hasattr(vehicle, 'display_id'):
++        return vehicle.display_id
++    road = getattr(vehicle, 'road', None)
++    if road is None:
++        raise ValueError('A road is required to allocate a unique vehicle label')
++    if not hasattr(road, '_vehicle_display_ids'):
++        road._vehicle_display_ids = set()
++    used = road._vehicle_display_ids
++    candidate = id(vehicle) % 1000
++    for offset in range(1000):
++        label = (candidate + offset) % 1000
++        if label not in used:
++            used.add(label)
++            vehicle.display_id = label
++            return label
++    raise ValueError('Vehicle display label namespace exhausted (1000 per episode)')
++
++
++def copy_vehicle_label(source, target):
++    """A replacement/prediction object represents the same logical vehicle."""
++    target.display_id = vehicle_label(source)
 ~~~
 
 ### `highway_env/vehicle/uncertainty/prediction.py`
@@ -1347,6 +1393,20 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 ~~~diff
 --- Author/llm_controller/prompt_llm.py
 +++ Baseline/llm_controller/prompt_llm.py
+@@ -270,11 +270,11 @@
+             return None, rearingCar, f"{rearingCar} is driving on {laneID} which is the same lane as you are driving, and it's driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
+         elif leadingCarIdx != -1 and rearingCarIdx == -1:
+             leadingCar = laneVehicles[leadingCarIdx]
+-            return leadingCar, None, f"{leadingCar} is driving at {round(leadingCar.speed, 1)}m/s on {laneID} which is the same lane as you are driving, and it's driving in front of the ego car for {round(distance[leadingCarIdx], 2)} meters. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
++            return leadingCar, None, f"{leadingCar} is driving at {round(leadingCar.speed, 1)}m/s on {laneID} which is the same lane as you are driving, and it's driving in front of the ego car for {round(abs(leading_distance), 2)} meters. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
+         else:
+             rearingCar = laneVehicles[rearingCarIdx]
+             leadingCar = laneVehicles[leadingCarIdx]
+-            return leadingCar, rearingCar, f"{leadingCar} and {rearingCar} are driving on {laneID} which is the same lane as you are driving, and {leadingCar} is driving at {round(leadingCar.speed, 1)}m/s in front of the ego car for {round(distance[leadingCarIdx], 2)} meters, while {rearingCar} is driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
++            return leadingCar, rearingCar, f"{leadingCar} and {rearingCar} are driving on {laneID} which is the same lane as you are driving, and {leadingCar} is driving at {round(leadingCar.speed, 1)}m/s in front of the ego car for {round(abs(leading_distance), 2)} meters, while {rearingCar} is driving behind the ego car. You need to make sure that your actions do not conflict with each of the vehicles mentioned."
+ 
+ 
+ class isChangeLaneConflictWithCar:
 @@ -316,7 +316,7 @@
  
      @prompts(name='Is Acceleration Conflict With Car',
@@ -1356,6 +1416,48 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
  
          if vid not in self.sce.road_info.vehicles:
              return "Your input is not a valid vehicle id, make sure you use `Get Lane Involved Car` tool first!"
+@@ -578,24 +578,23 @@
+     acceleration_tool = next((tool for tool in toolModels if isinstance(tool, isAccelerationConflictWithCar)), None)
+     keep_speed_tool = next((tool for tool in toolModels if isinstance(tool, isKeepSpeedConflictWithCar)), None)
+     deceleration_tool = next((tool for tool in toolModels if isinstance(tool, isDecelerationSafe)), None)
+-    currentLaneID = availabel_lane['currentLaneID']
+-    current_lane_ca = lane_cars_id[currentLaneID]
+-    current_lane_car_id = None
+-    for key, value in current_lane_ca.items():
+-        if value is not None:
+-            current_lane_car_id = value #IDMVehicle #456: [173.94198546   0.        ]
+-            leading_or_rearing = key #'rearingCar'
+-
+-    # current_lane_car_id = lane_and_car_ids['current_lane']['car_id']
+-
+-    if current_lane_car_id:
+-        # Check for conflicts if there is a car in the current lane
+-        if leading_or_rearing == "leadingCar":  # if there is leading vehicle for ego
+-            safety_analysis['acceleration_conflict'] = acceleration_tool.inference(current_lane_car_id, ego_veh)
+-        if leading_or_rearing == "rearingCar" or leading_or_rearing == "leadingCar":
+-            safety_analysis['keep_speed_conflict'] = keep_speed_tool.inference(current_lane_car_id, ego_veh)
+-        if leading_or_rearing == "rearingCar":  # if there is rearing vehicle for ego
+-            safety_analysis['deceleration_conflict'] = deceleration_tool.inference(current_lane_car_id, ego_veh)
++    neighbors = lane_cars_id[availabel_lane['currentLaneID']]
++    leading_car = neighbors['leadingCar']
++    trailing_car = neighbors['rearingCar']
++    keep_speed_checks = []
++    if leading_car is not None:
++        safety_analysis['acceleration_conflict'] = acceleration_tool.inference(leading_car, ego_veh)
++        keep_speed_checks.append(("Front vehicle", keep_speed_tool.inference(leading_car, ego_veh)))
++    if trailing_car is not None:
++        safety_analysis['deceleration_conflict'] = deceleration_tool.inference(trailing_car, ego_veh)
++        keep_speed_checks.append(("Rear vehicle", keep_speed_tool.inference(trailing_car, ego_veh)))
++
++    if len(keep_speed_checks) == 1:
++        safety_analysis['keep_speed_conflict'] = keep_speed_checks[0][1]
++    elif keep_speed_checks:
++        safety_analysis['keep_speed_conflict'] = "\n".join(
++            f"  {role}: {assessment}" for role, assessment in keep_speed_checks
++        )
+ 
+     return safety_analysis
+ 
 ~~~
 
 ### `llm_controller/qwen.py`
