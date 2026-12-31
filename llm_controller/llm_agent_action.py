@@ -1,4 +1,5 @@
 from .prompt_llm import *
+from .structured_output import action_schema, parse_action
 from .Scenario_description import Scenario
 import json
 import numpy as np
@@ -41,7 +42,7 @@ class LlmAgent_action_module():
             negotiation_results = self.transfer_negotiation_prompts_to_results(ego_veh, negotiation_prompt)
             prompt_info = self.prompt_engineer(ego_veh, env.road, env, negotiation_results, conflicting_info)  # prompt engineer
             # print("prompt_info:", prompt_info)
-            llm_action = self.send_to_chatgpt(ego_veh, prompt_info, negotiation_results, memory)
+            llm_action = self.send_to_chatgpt(ego_veh, prompt_info, negotiation_results, memory, env=env)
             if memory is not None:
                 self.memory_update(memory, prompt_info, llm_action)
             llm_actions.append(llm_action)
@@ -124,7 +125,7 @@ class LlmAgent_action_module():
         print(' New mem has been added ...')
 
 
-    def send_to_chatgpt(self, ego_veh, current_scenario, negotiation_results, memory):
+    def send_to_chatgpt(self, ego_veh, current_scenario, negotiation_results, memory, *, env=None):
         if self.is_intersection:
             message_prefix = self.pre_prompt.SYSTEM_MESSAGE_PREFIX_intersection
             traffic_rules = self.pre_prompt.get_traffic_rules(self.is_intersection)
@@ -155,8 +156,22 @@ class LlmAgent_action_module():
                   "Final Answer: \n"
                   "    \"decision\": {\"<ego car's decision, ONE of the available actions (decision have to be one of the following action!!!:  LANE_LEFT, IDLE, LANE_RIGHT, FASTER, SLOWER)>\"},\n"
                   "```\n")
-        decision_content = self.client.complete([{"role": "system", "content": prompt}], "action")
-        llm_suggested_action = self.extract_decision(decision_content)
+        if getattr(self.client, "output_mode", "author") == "schema":
+            available = tuple(self.ACTIONS_ALL[action_id] for action_id in
+                              self.toolModels[0]._get_available_actions1(ego_veh, env, self.is_intersection)
+                              if action_id in self.ACTIONS_ALL)
+            vehicle_id = int(ego_veh.id)
+            prompt = (
+                prompt.partition("Once you make a final decision, output it in the following format:")[0]
+                + f"Return one JSON object with vehicle_id {vehicle_id} and decision equal to one of: "
+                + ", ".join(available) + "."
+            )
+            decision_content = self.client.complete([{"role": "system", "content": prompt}],
+                                                    "action", schema=action_schema(vehicle_id, available))
+            llm_suggested_action = parse_action(decision_content, vehicle_id, available)
+        else:
+            decision_content = self.client.complete([{"role": "system", "content": prompt}], "action")
+            llm_suggested_action = self.extract_decision(decision_content)
         print(f"llm action: {llm_suggested_action}")
 
         llm_action_id = self.get_action_id_from_name(llm_suggested_action, self.ACTIONS_ALL)
@@ -213,7 +228,9 @@ class LlmAgent_action_module():
     def prompt_engineer(self,  ego_veh, road, env, negotiation_results, conflicting_info):
         # self.sce.updateVehicles(obs, frame, i)
         # Observation translation
-        msg0 = available_action(self.toolModels, ego_veh, road, env)
+        longitudinal_only = (getattr(self.client, "output_mode", "author") == "schema"
+                             and self.is_intersection)
+        msg0 = available_action(self.toolModels, ego_veh, road, env, longitudinal_only)
         availabel_lane, msg1 = get_available_lanes(self.toolModels, ego_veh, road, env)
         msg2, lane_cars_id = get_involved_cars(self.toolModels, ego_veh, road, env, availabel_lane)
         #lane_cars_id -- {'lane_0': {'leadingCar': None, 'rearingCar': IDMVehicle #224: [173.94198546   0.        ]}}
@@ -233,8 +250,12 @@ class LlmAgent_action_module():
         return prompt_info
 
     def extract_vehicle_conflicts(self, prompt: str, vehicle_id: str) -> list:
-        pattern = re.compile(r'"first_vehicle": "(MDPVehicle #[0-9]+|IDMVehicle #[0-9]+)", "second_vehicle": "(MDPVehicle #[0-9]+|IDMVehicle #[0-9]+)"')
-        conflicts = pattern.findall(prompt)
+        if getattr(self.client, "output_mode", "author") == "schema":
+            conflicts = [(row["first_vehicle"], row["second_vehicle"])
+                         for row in json.loads(prompt)["decisions"]]
+        else:
+            pattern = re.compile(r'"first_vehicle": "(MDPVehicle #[0-9]+|IDMVehicle #[0-9]+)", "second_vehicle": "(MDPVehicle #[0-9]+|IDMVehicle #[0-9]+)"')
+            conflicts = pattern.findall(prompt)
 
         vehicle_conflicts = []
         for first, second in conflicts:

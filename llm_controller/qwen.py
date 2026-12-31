@@ -11,10 +11,11 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class LocalQwen:
-    def __init__(self, port, timeout, max_tokens):
+    def __init__(self, port, timeout, max_tokens, output_mode="author"):
         self.base = f"http://127.0.0.1:{port}/v1"
         self.timeout = timeout
         self.max_tokens = max_tokens
+        self.output_mode = output_mode
         self.record = None
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
@@ -28,13 +29,20 @@ class LocalQwen:
         if MODEL not in {item["id"] for item in self.request("/models")["data"]}:
             raise RuntimeError(f"Local server must expose {MODEL}")
 
-    def complete(self, messages, stage):
-        if self.record is not None:
-            self.record("model_request", stage=stage, messages=messages)
-        result = self.request("/chat/completions", {
+    def complete(self, messages, stage, *, schema=None):
+        request = {
             "model": MODEL, "messages": messages, "temperature": 0,
             "max_tokens": self.max_tokens, "stream": False,
-        })
+        }
+        if schema is not None:
+            request["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": stage, "strict": True, "schema": schema},
+            }
+        if self.record is not None:
+            self.record("model_request", stage=stage, messages=messages,
+                        response_format=request.get("response_format"))
+        result = self.request("/chat/completions", request)
         choice = result["choices"][0]
         message = choice["message"]
         if self.record is not None:

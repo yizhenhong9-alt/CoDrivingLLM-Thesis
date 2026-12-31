@@ -31,6 +31,7 @@ def arguments(argv=None):
     parser.add_argument("--port", type=int)
     parser.add_argument("--timeout", type=float, default=120)
     parser.add_argument("--max-tokens", type=int, default=1024)
+    parser.add_argument("--output-mode", choices=("author", "schema"), default="author")
     parser.add_argument("--memory", choices=("off", "on"), default="off",
                         help="Enable the author's retrieval and online memory updates")
     parser.add_argument("--memory-dir", type=Path,
@@ -105,6 +106,7 @@ def run_episode(env, args, client, seed, folder, memory=None):
         if memory is not None:
             memory.audit_record = record if args.audit_memory else None
         record("episode_start", seed=seed, scene=args.scene, memory=args.memory, smoke=args.smoke,
+               output_mode=args.output_mode,
                memory_dir=str(args.memory_dir.resolve()) if memory is not None else None,
                memory_python=str(args.memory_python.absolute()) if memory is not None else None,
                embedding_manifest=memory.embedding_manifest if memory is not None else None,
@@ -173,7 +175,7 @@ def main(argv=None):
     args = arguments(argv)
     client = None
     if not args.smoke:
-        client = LocalQwen(args.port, args.timeout, args.max_tokens)
+        client = LocalQwen(args.port, args.timeout, args.max_tokens, args.output_mode)
         client.preflight()
 
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")

@@ -1,4 +1,5 @@
 from llm_controller.prompt_llm import *
+from .structured_output import negotiation_bridge, negotiation_schema
 from llm_controller.Scenario_description import Scenario
 import numpy as np
 import highway_env
@@ -187,7 +188,32 @@ class LlmAgent_negotiation_module():
             "```\n"
         )
 
-        negotiation_content = self.client.complete([{"role": "system", "content": prompt}], "negotiation")
+        if getattr(self.client, "output_mode", "author") == "schema":
+            if not conflicting_vehicles_info:
+                if self.client.record is not None:
+                    self.client.record("negotiation_skipped", reason="no_conflict_pairs")
+                return negotiation_bridge("{}", {}), conflicting_vehicles_info
+            pairs = {}
+            lines = []
+            for number, group in enumerate(conflicting_vehicles_info, 1):
+                key = f"pair_{number}"
+                labels = tuple(str(group[role]).split(":", 1)[0].strip()
+                               for role in ("vehicle_i", "vehicle_j"))
+                if labels[0] == labels[1]:
+                    raise ValueError(f"Conflicting vehicles share a label in {key}")
+                pairs[key] = labels
+                lines.append(f"{key}: {labels[0]} or {labels[1]}")
+            prompt = (
+                prompt.partition("Output your answer in the following format:")[0]
+                + "Return one JSON object. Each pair key must have exactly one value, "
+                  "the label of the vehicle that should pass first. The other vehicle passes second.\n"
+                + "\n".join(lines)
+            )
+            raw = self.client.complete([{"role": "system", "content": prompt}],
+                                       "negotiation", schema=negotiation_schema(pairs))
+            negotiation_content = negotiation_bridge(raw, pairs)
+        else:
+            negotiation_content = self.client.complete([{"role": "system", "content": prompt}], "negotiation")
         # print(prompt)
         # print(f"LLM decision: {negotiation_content}")
         return negotiation_content, conflicting_vehicles_info

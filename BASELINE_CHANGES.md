@@ -83,6 +83,14 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 
 ## 完整修改前後差異
 
+### JSON Schema 對照模式
+
+`--output-mode author` 為原格式，也是預設。`--output-mode schema` 在 vLLM 請求傳入 `response_format.type=json_schema`，並在收到回覆後做本機驗證。
+
+- 中央協商每個偵測車對都有一個必填欄位，值只允許該對兩個車輛標籤之一。選中的車先行，程式從同一車對推導另一車後行。回覆遺漏、額外欄位、重複欄位、車號不符都會拒絕。零車對直接產生空決策，並記錄 `negotiation_skipped`。
+- 逐車決策要求固定的該車 ID，`decision` 只允許該步的可用動作。原始回覆仍寫進事件紀錄。非法或截斷回覆會中止該組，不自動替換成其他動作。
+- Schema 約束輸出格式與允許值。通行先後是否合理、不同車對是否有循環順序，以及動作是否安全，仍須由實驗核對。此對照沒有更換車道安全演算法或記憶檢索。
+
 每段 `-` 為作者版，`+` 為 Baseline。
 
 ### `Run_multi_CAV_LLM.py`
@@ -90,7 +98,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 ~~~diff
 --- Author/Run_multi_CAV_LLM.py
 +++ Baseline/Run_multi_CAV_LLM.py
-@@ -1,104 +1,208 @@
+@@ -1,104 +1,210 @@
 -from llm_controller.llm_agent_action import *
 -from llm_controller.llm_agent_negotiation_system import *  # system perspective negotiation
 -from llm_controller.memory import DrivingMemory
@@ -227,6 +235,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +    parser.add_argument("--port", type=int)
 +    parser.add_argument("--timeout", type=float, default=120)
 +    parser.add_argument("--max-tokens", type=int, default=1024)
++    parser.add_argument("--output-mode", choices=("author", "schema"), default="author")
 +    parser.add_argument("--memory", choices=("off", "on"), default="off",
 +                        help="Enable the author's retrieval and online memory updates")
 +    parser.add_argument("--memory-dir", type=Path,
@@ -301,6 +310,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +        if memory is not None:
 +            memory.audit_record = record if args.audit_memory else None
 +        record("episode_start", seed=seed, scene=args.scene, memory=args.memory, smoke=args.smoke,
++               output_mode=args.output_mode,
 +               memory_dir=str(args.memory_dir.resolve()) if memory is not None else None,
 +               memory_python=str(args.memory_python.absolute()) if memory is not None else None,
 +               embedding_manifest=memory.embedding_manifest if memory is not None else None,
@@ -369,7 +379,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +    args = arguments(argv)
 +    client = None
 +    if not args.smoke:
-+        client = LocalQwen(args.port, args.timeout, args.max_tokens)
++        client = LocalQwen(args.port, args.timeout, args.max_tokens, args.output_mode)
 +        client.preflight()
 +
 +    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -649,8 +659,9 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 ~~~diff
 --- Author/llm_controller/llm_agent_action.py
 +++ Baseline/llm_controller/llm_agent_action.py
-@@ -1,15 +1,14 @@
+@@ -1,15 +1,15 @@
  from .prompt_llm import *
++from .structured_output import action_schema, parse_action
  from .Scenario_description import Scenario
  import json
 -from openai import OpenAI
@@ -667,17 +678,19 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
          # self.env = env
          # self.action_space = self.env.action_space
          # self.observation_space = self.env.observation_space
-@@ -43,7 +42,8 @@
+@@ -42,8 +42,9 @@
+             negotiation_results = self.transfer_negotiation_prompts_to_results(ego_veh, negotiation_prompt)
              prompt_info = self.prompt_engineer(ego_veh, env.road, env, negotiation_results, conflicting_info)  # prompt engineer
              # print("prompt_info:", prompt_info)
-             llm_action = self.send_to_chatgpt(ego_veh, prompt_info, negotiation_results, memory)
+-            llm_action = self.send_to_chatgpt(ego_veh, prompt_info, negotiation_results, memory)
 -            # self.memory_update(memory, prompt_info, llm_action)  # active this line to restore new memory during interaction
++            llm_action = self.send_to_chatgpt(ego_veh, prompt_info, negotiation_results, memory, env=env)
 +            if memory is not None:
 +                self.memory_update(memory, prompt_info, llm_action)
              llm_actions.append(llm_action)
              print("llm_action:", llm_action, ego_veh, 'speed now:', ego_veh.speed)
          return llm_actions
-@@ -56,25 +56,12 @@
+@@ -56,25 +57,12 @@
  
      def get_actions(self, env):
          scene_name = self.get_scene_name(env)
@@ -709,10 +722,11 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
  
      def retrun_sce(self):
          return self.sce
-@@ -138,14 +125,6 @@
+@@ -137,15 +125,7 @@
+         print(' New mem has been added ...')
  
  
-     def send_to_chatgpt(self, ego_veh, current_scenario, negotiation_results, memory):
+-    def send_to_chatgpt(self, ego_veh, current_scenario, negotiation_results, memory):
 -        proxy_url = "http://127.0.0.1:7890"
 -        import httpx
 -        http_client = httpx.Client(proxies={"http://": proxy_url, "https://": proxy_url})
@@ -721,10 +735,11 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 -                        base_url="https://api.openai.com/v1",
 -                        http_client=http_client)
 -
++    def send_to_chatgpt(self, ego_veh, current_scenario, negotiation_results, memory, *, env=None):
          if self.is_intersection:
              message_prefix = self.pre_prompt.SYSTEM_MESSAGE_PREFIX_intersection
              traffic_rules = self.pre_prompt.get_traffic_rules(self.is_intersection)
-@@ -156,8 +135,7 @@
+@@ -156,8 +136,7 @@
              decision_cautions = self.pre_prompt.get_decision_cautions()
          # action_name = ACTIONS_ALL.get(action_id, "Unknown Action")
          # action_description = ACTIONS_DESCRIPTION.get(action_id, "No description available")
@@ -734,7 +749,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
  
          prompt = (f"{message_prefix}"
                    f"You, the 'ego' car, are now driving. You have already driven for some seconds.\n"
-@@ -177,16 +155,17 @@
+@@ -177,16 +156,31 @@
                    "Final Answer: \n"
                    "    \"decision\": {\"<ego car's decision, ONE of the available actions (decision have to be one of the following action!!!:  LANE_LEFT, IDLE, LANE_RIGHT, FASTER, SLOWER)>\"},\n"
                    "```\n")
@@ -744,8 +759,23 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 -
 -        llm_response = completion.choices[0].message
 -        decision_content = llm_response.content
-+        decision_content = self.client.complete([{"role": "system", "content": prompt}], "action")
-         llm_suggested_action = self.extract_decision(decision_content)
+-        llm_suggested_action = self.extract_decision(decision_content)
++        if getattr(self.client, "output_mode", "author") == "schema":
++            available = tuple(self.ACTIONS_ALL[action_id] for action_id in
++                              self.toolModels[0]._get_available_actions1(ego_veh, env, self.is_intersection)
++                              if action_id in self.ACTIONS_ALL)
++            vehicle_id = int(ego_veh.id)
++            prompt = (
++                prompt.partition("Once you make a final decision, output it in the following format:")[0]
++                + f"Return one JSON object with vehicle_id {vehicle_id} and decision equal to one of: "
++                + ", ".join(available) + "."
++            )
++            decision_content = self.client.complete([{"role": "system", "content": prompt}],
++                                                    "action", schema=action_schema(vehicle_id, available))
++            llm_suggested_action = parse_action(decision_content, vehicle_id, available)
++        else:
++            decision_content = self.client.complete([{"role": "system", "content": prompt}], "action")
++            llm_suggested_action = self.extract_decision(decision_content)
          print(f"llm action: {llm_suggested_action}")
  
          llm_action_id = self.get_action_id_from_name(llm_suggested_action, self.ACTIONS_ALL)
@@ -758,6 +788,32 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
          llm_action = np.array([llm_action_id])
          return llm_action
  
+@@ -234,7 +228,9 @@
+     def prompt_engineer(self,  ego_veh, road, env, negotiation_results, conflicting_info):
+         # self.sce.updateVehicles(obs, frame, i)
+         # Observation translation
+-        msg0 = available_action(self.toolModels, ego_veh, road, env)
++        longitudinal_only = (getattr(self.client, "output_mode", "author") == "schema"
++                             and self.is_intersection)
++        msg0 = available_action(self.toolModels, ego_veh, road, env, longitudinal_only)
+         availabel_lane, msg1 = get_available_lanes(self.toolModels, ego_veh, road, env)
+         msg2, lane_cars_id = get_involved_cars(self.toolModels, ego_veh, road, env, availabel_lane)
+         #lane_cars_id -- {'lane_0': {'leadingCar': None, 'rearingCar': IDMVehicle #224: [173.94198546   0.        ]}}
+@@ -254,8 +250,12 @@
+         return prompt_info
+ 
+     def extract_vehicle_conflicts(self, prompt: str, vehicle_id: str) -> list:
+-        pattern = re.compile(r'"first_vehicle": "(MDPVehicle #[0-9]+|IDMVehicle #[0-9]+)", "second_vehicle": "(MDPVehicle #[0-9]+|IDMVehicle #[0-9]+)"')
+-        conflicts = pattern.findall(prompt)
++        if getattr(self.client, "output_mode", "author") == "schema":
++            conflicts = [(row["first_vehicle"], row["second_vehicle"])
++                         for row in json.loads(prompt)["decisions"]]
++        else:
++            pattern = re.compile(r'"first_vehicle": "(MDPVehicle #[0-9]+|IDMVehicle #[0-9]+)", "second_vehicle": "(MDPVehicle #[0-9]+|IDMVehicle #[0-9]+)"')
++            conflicts = pattern.findall(prompt)
+ 
+         vehicle_conflicts = []
+         for first, second in conflicts:
 ~~~
 
 ### `llm_controller/llm_agent_negotiation_system.py`
@@ -765,8 +821,9 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 ~~~diff
 --- Author/llm_controller/llm_agent_negotiation_system.py
 +++ Baseline/llm_controller/llm_agent_negotiation_system.py
-@@ -1,14 +1,13 @@
+@@ -1,14 +1,14 @@
  from llm_controller.prompt_llm import *
++from .structured_output import negotiation_bridge, negotiation_schema
  from llm_controller.Scenario_description import Scenario
 -from openai import OpenAI
  import numpy as np
@@ -782,7 +839,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
          self.sce = Scenario(env.road, vehicleCount=len(env.controlled_vehicles))
          self.controlled_vehicles = env.controlled_vehicles
          self.pre_prompt = PRE_DEF_PROMPT()
-@@ -140,14 +139,6 @@
+@@ -140,14 +140,6 @@
      def send_to_chatgpt(self, env, conflict):
          # Implement your LLM interaction here (similar to LlmAgent_action_module)
          # This method sends the scenario description to LLM and retrieves the suggested action
@@ -797,7 +854,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
          conflicting_vehicles_info = []
          conflict = self.detect_conflicts(env)
          print(conflict)
-@@ -196,12 +187,7 @@
+@@ -196,12 +188,32 @@
              "```\n"
          )
  
@@ -807,7 +864,32 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 -
 -        llm_response = completion.choices[0].message
 -        negotiation_content = llm_response.content
-+        negotiation_content = self.client.complete([{"role": "system", "content": prompt}], "negotiation")
++        if getattr(self.client, "output_mode", "author") == "schema":
++            if not conflicting_vehicles_info:
++                if self.client.record is not None:
++                    self.client.record("negotiation_skipped", reason="no_conflict_pairs")
++                return negotiation_bridge("{}", {}), conflicting_vehicles_info
++            pairs = {}
++            lines = []
++            for number, group in enumerate(conflicting_vehicles_info, 1):
++                key = f"pair_{number}"
++                labels = tuple(str(group[role]).split(":", 1)[0].strip()
++                               for role in ("vehicle_i", "vehicle_j"))
++                if labels[0] == labels[1]:
++                    raise ValueError(f"Conflicting vehicles share a label in {key}")
++                pairs[key] = labels
++                lines.append(f"{key}: {labels[0]} or {labels[1]}")
++            prompt = (
++                prompt.partition("Output your answer in the following format:")[0]
++                + "Return one JSON object. Each pair key must have exactly one value, "
++                  "the label of the vehicle that should pass first. The other vehicle passes second.\n"
++                + "\n".join(lines)
++            )
++            raw = self.client.complete([{"role": "system", "content": prompt}],
++                                       "negotiation", schema=negotiation_schema(pairs))
++            negotiation_content = negotiation_bridge(raw, pairs)
++        else:
++            negotiation_content = self.client.complete([{"role": "system", "content": prompt}], "negotiation")
          # print(prompt)
          # print(f"LLM decision: {negotiation_content}")
          return negotiation_content, conflicting_vehicles_info
@@ -1281,7 +1363,7 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 ~~~diff
 --- Author/llm_controller/qwen.py
 +++ Baseline/llm_controller/qwen.py
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,55 @@
 +"""Loopback transport for the baseline Qwen model."""
 +import json
 +from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -1295,10 +1377,11 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +
 +
 +class LocalQwen:
-+    def __init__(self, port, timeout, max_tokens):
++    def __init__(self, port, timeout, max_tokens, output_mode="author"):
 +        self.base = f"http://127.0.0.1:{port}/v1"
 +        self.timeout = timeout
 +        self.max_tokens = max_tokens
++        self.output_mode = output_mode
 +        self.record = None
 +        self.opener = build_opener(ProxyHandler({}), NoRedirect())
 +
@@ -1312,13 +1395,20 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +        if MODEL not in {item["id"] for item in self.request("/models")["data"]}:
 +            raise RuntimeError(f"Local server must expose {MODEL}")
 +
-+    def complete(self, messages, stage):
-+        if self.record is not None:
-+            self.record("model_request", stage=stage, messages=messages)
-+        result = self.request("/chat/completions", {
++    def complete(self, messages, stage, *, schema=None):
++        request = {
 +            "model": MODEL, "messages": messages, "temperature": 0,
 +            "max_tokens": self.max_tokens, "stream": False,
-+        })
++        }
++        if schema is not None:
++            request["response_format"] = {
++                "type": "json_schema",
++                "json_schema": {"name": stage, "strict": True, "schema": schema},
++            }
++        if self.record is not None:
++            self.record("model_request", stage=stage, messages=messages,
++                        response_format=request.get("response_format"))
++        result = self.request("/chat/completions", request)
 +        choice = result["choices"][0]
 +        message = choice["message"]
 +        if self.record is not None:
@@ -1329,6 +1419,71 @@ python Run_multi_CAV_LLM.py --scene intersection --seed 0 --max-steps 1 \
 +        if not isinstance(message.get("content"), str):
 +            raise RuntimeError("Model returned no text")
 +        return message["content"]
+~~~
+
+### `llm_controller/structured_output.py`
+
+~~~diff
+--- Author/llm_controller/structured_output.py
++++ Baseline/llm_controller/structured_output.py
+@@ -0,0 +1,57 @@
++"""Schemas and matching local validators for constrained Qwen responses."""
++import json
++
++
++def object_schema(properties):
++    return {"type": "object", "properties": properties,
++            "required": list(properties), "additionalProperties": False}
++
++
++def _unique_fields(pairs):
++    result = {}
++    for key, value in pairs:
++        if key in result:
++            raise ValueError(f"Duplicate structured response field: {key}")
++        result[key] = value
++    return result
++
++
++def _read_object(text, fields):
++    result = json.loads(text, object_pairs_hook=_unique_fields)
++    if not isinstance(result, dict) or result.keys() != set(fields):
++        raise ValueError("Structured response has missing or unexpected fields")
++    return result
++
++
++def negotiation_schema(pairs):
++    return object_schema({key: {"type": "string", "enum": list(labels)}
++                          for key, labels in pairs.items()})
++
++
++def negotiation_bridge(text, pairs):
++    response = _read_object(text, pairs)
++    decisions = []
++    for key, labels in pairs.items():
++        first = response[key]
++        if first not in labels:
++            raise ValueError(f"Structured response selected a vehicle outside {key}")
++        second = labels[1] if first == labels[0] else labels[0]
++        decisions.append({"first_vehicle": first, "second_vehicle": second})
++    return json.dumps({"decisions": decisions})
++
++
++def action_schema(vehicle_id, available):
++    return object_schema({
++        "vehicle_id": {"type": "integer", "enum": [vehicle_id]},
++        "decision": {"type": "string", "enum": list(available)},
++    })
++
++
++def parse_action(text, vehicle_id, available):
++    response = _read_object(text, ("vehicle_id", "decision"))
++    if type(response["vehicle_id"]) is not int or response["vehicle_id"] != vehicle_id:
++        raise ValueError(f"Structured action does not belong to vehicle {vehicle_id}")
++    decision = response["decision"]
++    if not isinstance(decision, str) or decision not in available:
++        raise ValueError(f"Structured action is unavailable for vehicle {vehicle_id}")
++    return decision
 ~~~
 
 ### `requirements.txt`
